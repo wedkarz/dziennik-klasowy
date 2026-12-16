@@ -1,3 +1,4 @@
+import { chat, attachment } from './lib/chat.js'
 import { mark } from './lib/activity.js'
 import { post } from './lib/discussion.js'
 import { media, imageData } from './lib/media.js'
@@ -138,6 +139,7 @@ async function api(action, b, token, res) {
     )
     return { id }
   }
+  if (action === 'attachment') return attachment(uid, number('id'), check)
   if (action === 'photo') {
     const photo = one('SELECT * FROM photos WHERE id=?', number('id'))
     check(photoAccess(uid, photo), 'Brak dostępu.', 403)
@@ -187,39 +189,7 @@ async function api(action, b, token, res) {
         : null
     return transaction(() => media(ctx, data))
   }
-  if (action === 'send' || action === 'chat') {
-    check(Boolean(cid) !== Boolean(recipient))
-    if (recipient)
-      check(
-        uid !== recipient &&
-          !blocked(uid, recipient) &&
-          one('SELECT id FROM users WHERE active=1 AND id=?', recipient),
-      )
-    if (action === 'send')
-      run(
-        'INSERT INTO messages(uid,cid,recipient,body,time) VALUES(?,?,?,?,?)',
-        uid,
-        cid,
-        recipient,
-        field('body', 2000),
-        Date.now(),
-      )
-    const after = number('after', 0)
-    return cid
-      ? all(
-          'SELECT * FROM messages WHERE cid=? AND id>? ORDER BY id',
-          cid,
-          after,
-        )
-      : all(
-          'SELECT * FROM messages WHERE ((uid=? AND recipient=?) OR (uid=? AND recipient=?)) AND id>? ORDER BY id',
-          uid,
-          recipient,
-          recipient,
-          uid,
-          after,
-        )
-  }
+  if (action === 'send' || action === 'chat') return chat(ctx)
   check(cid)
   if (action === 'event') {
     const date = field('date')
@@ -273,8 +243,8 @@ export async function handle(req, res) {
       res.setHeader('Content-Type', type)
       return res.end(readFileSync(new URL('./public/' + file, import.meta.url)))
     }
-    const photo = req.url.match(/^\/photo\/(\d+)$/)
-    let input = { id: photo?.[1] }
+    const photo = req.url.match(/^\/(photo|attachment)\/(\d+)$/)
+    let input = { id: photo?.[2] }
     if (!photo) {
       check(
         req.method === 'POST' &&
@@ -300,7 +270,7 @@ export async function handle(req, res) {
     const token =
       req.headers.cookie?.match(/(?:^|; *)dk=([a-f0-9]{64})/)?.[1] || ''
     const result = await api(
-      photo ? 'photo' : req.url.slice(5),
+      photo ? photo[1] : req.url.slice(5),
       input,
       token,
       res,

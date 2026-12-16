@@ -211,3 +211,19 @@ test('Wątki klasowe i dyskusja pod fotografią', async () => {
   )
   await b('post', { scope: 'photo', target: 1, body: 'spam' }, 403)
 })
+test('Załączniki i odczyt wiadomości', async () => {
+  const a = browser(),
+    b = browser(),
+    other = browser()
+  const auth = { password: 'test-password' }
+  await a('login', { ...auth, email: 'Anna@example.com' })
+  await b('login', { ...auth, email: 'Jan@example.com' })
+  const data = readFileSync('public/class.jpg').toString('base64')
+  const sent = await a('send', { recipient: 2, data, after: 0 })
+  const url = '/attachment/' + sent.at(-1).id
+  await other(url, {}, 403)
+  assert.ok((await b('state')).unread.some((r) => r.room === 'dm/1'))
+  await b('chat', { recipient: 1, after: 0 })
+  assert.ok(!(await b('state')).unread.some((r) => r.room === 'dm/1'))
+  assert.equal(Buffer.from(await b(url)).toString('base64'), data)
+})

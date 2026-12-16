@@ -657,7 +657,7 @@ function classroom(c) {
 let version = 0
 function chat(target, name, url) {
   main.innerHTML = `<section class="wrap page"><a href="#${url}">← Wróć</a>${title(name)}<div class="history" role="log"></div>
-  <form data-form="send" class="search"><input name="body" placeholder="Napisz wiadomość…" required maxlength="2000"><button>Wyślij</button></form></section>`
+  <form data-form="send" class="search"><input name="body" placeholder="Napisz wiadomość…" maxlength="2000"><label class="attach">Zdjęcie<input type="file" name="attachment" accept="image/jpeg,image/png,image/webp"></label><button>Wyślij</button></form></section>`
   const log = $('.history'),
     form = $('form')
   let after = 0
@@ -668,7 +668,7 @@ function chat(target, name, url) {
       after = m.id
       log.insertAdjacentHTML(
         'beforeend',
-        `<article class="${m.uid === db.uid ? 'mine' : ''}"><small>${esc(person(m.uid)?.name || 'Nowa osoba')} · ${date(m.time)}</small>${esc(m.body)}</article>`,
+        `<article class="${m.uid === db.uid ? 'mine' : ''}"><small>${esc(person(m.uid)?.name || 'Nowa osoba')} · ${date(m.time)}</small>${esc(m.body)}${m.attached ? '<a href="/attachment/' + m.id + '"><img class="large" src="/attachment/' + m.id + '" alt="Załącznik"></a>' : ''}</article>`,
       )
     }
     if (bottom) log.scrollTop = log.scrollHeight
@@ -688,7 +688,17 @@ function chat(target, name, url) {
     const body = input.value
     form.querySelector('button').disabled = true
     try {
-      append(await api('send', { ...target, body, after }))
+      const file = form.elements.attachment.files[0]
+      if (!file && !body.trim()) return
+      append(
+        await api('send', {
+          ...target,
+          body,
+          after,
+          data: file ? await jpeg(file) : null,
+        }),
+      )
+      form.elements.attachment.value = ''
       if (input.value === body) input.value = ''
       log.scrollTop = log.scrollHeight
     } catch (error) {
