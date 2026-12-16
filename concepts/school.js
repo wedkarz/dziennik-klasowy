@@ -447,7 +447,7 @@ const views = [
   },
 ]
 function render() {
-  main.innerHTML = views[d - 11](list())
+  main.innerHTML = d === 21 ? registerView(list()) : views[d - 11](list())
   bottom()
 }
 function bottom() {
@@ -541,6 +541,12 @@ function handle(action) {
             .join('') +
           '</div>',
       )
+      break
+    case 'leaf':
+      switchLeaf(Boolean(i))
+      break
+    case 'reverse':
+      backOfPhoto(i)
       break
     case 'photo': {
       const r = records[i],

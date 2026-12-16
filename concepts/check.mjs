@@ -27,7 +27,7 @@ try {
   await p.click('header a.dark')
   await p.waitForSelector('iframe[src="school.html?d=11"]')
   console.log(p.url())
-  for (let d = 11; d <= 20; d++) {
+  for (let d = 11; d <= 21; d++) {
     await p.goto(url + 'school.html?d=' + d)
     for (const width of [360, 390, 768, 920, 1024, 1280, 1440]) {
       await p.setViewportSize({ width, height: 844 })
@@ -41,7 +41,9 @@ try {
       )
     }
     for (const v of ['1994', '1995', '1996', '1997'])
-      await p.locator('main select[data-side=year]').first().selectOption(v)
+      if (d === 21) await p.click('[data-a="year:' + v + '"]')
+      else
+        await p.locator('main select[data-side=year]').first().selectOption(v)
     for (const action of [
       'timeline',
       'photos',
@@ -107,6 +109,21 @@ try {
   await click('close')
   await click('year:1994')
   if (await p.getByText('Radiowęzeł').count()) throw Error('wrong year')
+  await p.goto(url + 'school.html?d=21')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await click('reverse:0')
+  await modal('kartkówkami')
+  await click('photo:0')
+  await modal('Ostatni dzwonek')
+  await click('close')
+  await click('leaf:1')
+  await p.locator('.roll .register-lines button').first().click()
+  await modal('Anna Kowalska')
+  await click('close')
+  await p.selectOption('.roll select', '1994')
+  assert.equal(await p.locator('.hand').textContent(), 'I B')
+  await click('leaf:0')
+  await p.locator('.lesson').first().getByText('Pierwszy rajd').waitFor()
   console.log('interactions passed')
   assert.deepEqual(errors, [])
 } finally {

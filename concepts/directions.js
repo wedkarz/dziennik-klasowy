@@ -104,3 +104,8 @@ directions.push(
     ],
   ],
 )
+directions.push([
+  'Dziennik klasowy',
+  'Wariant 11B',
+  'Płócienna okładka, lista uczniów i szkolna kronika z odręcznymi wpisami.',
+])

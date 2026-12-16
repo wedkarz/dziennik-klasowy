@@ -1,0 +1,912 @@
+@font-face {
+  font-family: Ledger;
+  src: url(assets/fraunces-latin-full-normal.woff2);
+}
+@font-face {
+  font-family: Ledger;
+  src: url(assets/fraunces-latin-ext-full-normal.woff2);
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+.v21 {
+  --bg: #123f36;
+  --ink: #1f352e;
+  --accent: #973527;
+  --blue: #193f88;
+  --rule: #899d987d;
+  --red: #b2534a98;
+  --paper: #fbf6e8;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='174' height='174'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h174v174H0z' filter='url(%23n)' opacity='.23'/%3E%3C/svg%3E");
+  background-image:
+    var(--grain),
+    repeating-linear-gradient(90deg, #ffffff0c 0 1px, #0001 1px 3px),
+    repeating-linear-gradient(#0002 0 1px, transparent 1px 3px);
+  background-blend-mode: soft-light, normal, normal;
+  font-family: DM, sans-serif;
+}
+.v21 button {
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    transform 0.18s;
+}
+.v21 button:focus-visible {
+  outline: 3px solid #e6a438;
+  outline-offset: 3px;
+}
+.v21 button:hover {
+  opacity: 1;
+}
+.v21 h1,
+.v21 h2,
+.wordmark,
+.exlibris strong {
+  font-family: Ledger, Georgia, serif;
+  font-variation-settings:
+    'opsz' 86,
+    'wght' 590;
+  letter-spacing: -0.04em;
+}
+.binding {
+  margin: auto;
+  max-width: 1640px;
+  display: grid;
+  grid-template-columns: clamp(236px, 19vw, 286px) minmax(0, 1fr);
+  padding: 24px 28px 30px 0;
+}
+.cloth {
+  padding: 10px 12% 30px;
+  color: #fcf4da;
+  position: sticky;
+  top: 15px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.wordmark {
+  font-size: clamp(26px, 2.1vw, 36px);
+  line-height: 0.96;
+  color: #f2d394;
+  text-align: left;
+  gap: 13px;
+  text-shadow: 0 2px 2px #09291e;
+}
+.wordmark svg {
+  width: 53px;
+  filter: drop-shadow(0 1px 1px #0005);
+}
+.exlibris {
+  background: var(--grain), #f6edd6;
+  color: #243933;
+  box-shadow: 0 3px 4px #071e1c66;
+  outline: 3px double #263f35;
+  outline-offset: -7px;
+  padding: 21px 10px 13px;
+  text-align: center;
+  transform: rotate(-1.6deg);
+  border-radius: 2px;
+}
+.exlibris strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.exlibris small {
+  font-size: 13px;
+  opacity: 1;
+  margin: 6px 0;
+}
+.exlibris span {
+  display: block;
+  margin: 0 auto 6px;
+  width: 78%;
+  border-bottom: 1px dotted var(--ink);
+  font: 600 27px/0.98 Pen;
+  color: var(--blue);
+}
+.cloth nav {
+  display: grid;
+  gap: 5px;
+}
+.cloth nav i {
+  display: block !important;
+}
+.cloth nav button,
+.find,
+.me {
+  justify-content: flex-start;
+  padding: 12px 14px;
+  gap: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-size: 16px;
+}
+.cloth nav button:first-child {
+  color: #193d34;
+  background: var(--grain), #f6eac9;
+  font-weight: 750;
+  box-shadow: 0 2px 3px #0002;
+  border-radius: 2px;
+}
+.cloth nav button:hover,
+.find:hover,
+.me:hover {
+  color: #f0c37b;
+  background-color: #022e27;
+}
+.find,
+.me {
+  border-top: 1px solid #f6eac954;
+  padding: 20px 2px 0;
+}
+.me {
+  font-size: 14px;
+  text-align: left;
+}
+.me img {
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+}
+.me small {
+  font-size: 12px;
+}
+.spread {
+  background: var(--grain), var(--paper);
+  border-radius: 5px 12px 10px 5px;
+  box-shadow:
+    2px 2px #b19d75,
+    4px 3px #f7ebcd,
+    5px 4px #9f906a,
+    7px 5px #f7ebcd,
+    9px 6px #9d8b63,
+    12px 8px 18px #011d19;
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(322px, 1fr);
+  position: relative;
+}
+.chronicle {
+  --date: 16%;
+  --scope: 21%;
+  padding: 36px 5.2%;
+  box-shadow: inset -36px 0 30px -32px #805a2838;
+}
+.roll {
+  position: relative;
+  padding: 70px 8% 32px 10%;
+  background: linear-gradient(
+    90deg,
+    #5b371539,
+    #e3d8b550 3%,
+    #fff5 7%,
+    transparent 14%
+  );
+  border-left: 1px solid #82664673;
+}
+.ribbon {
+  position: absolute;
+  top: -7px;
+  right: 11%;
+  width: 32px;
+  height: 65px;
+  background: linear-gradient(90deg, #811e18, #b43226 8%, #bb372a 87%, #8d231e);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+}
+.ribbon:before {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  border-inline: 1px dashed #f8987655;
+}
+.sheet-title h1 {
+  font-size: clamp(38px, 3.8vw, 64px);
+  letter-spacing: -0.055em;
+}
+.v21 .primary {
+  border-radius: 3px;
+  background: #a23426;
+  color: #fffaf0;
+  font-size: 14px;
+  padding: 12px 16px;
+}
+.v21 .primary:hover {
+  background: #83271a;
+}
+.ruler {
+  display: flex;
+  align-items: center;
+  margin: 26px 0 24px;
+  border-block: 1px solid var(--ink);
+}
+.ruler small,
+.columns span,
+.register-lines small {
+  font: 12px Type;
+  opacity: 1;
+}
+.ruler small {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.ruler .rail {
+  flex: 1;
+  margin: 0 0 0 5%;
+  border: none;
+}
+.ruler .rail button {
+  padding: 12px 0;
+  font-weight: 650;
+  font-size: 15px;
+  color: var(--ink);
+  border-left: 1px solid var(--rule);
+}
+.ruler .rail .on,
+.ruler .rail button:hover {
+  color: var(--accent);
+  background: #bb523710;
+  position: relative;
+  border-bottom: 0;
+  margin: 0;
+}
+.ruler .on:before {
+  position: absolute;
+  content: '';
+  inset: 5px 7%;
+  border: 2px solid #ae3228;
+  border-radius: 46% 52% 43% 55%;
+  transform: rotate(-5deg);
+}
+.columns,
+.report {
+  display: grid;
+  grid-template-columns: var(--date) 1fr var(--scope);
+  text-align: center;
+  align-items: stretch;
+}
+.columns {
+  border-bottom: 1px solid var(--rule);
+}
+.columns span {
+  padding: 6px;
+}
+.columns span:nth-child(2),
+.report h2 {
+  border-left: 1px solid var(--red);
+  border-right: 1px solid var(--rule);
+}
+.report {
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+}
+.report h2,
+.report time,
+.report span,
+.mentor button {
+  font: 600 26px/1.05 Pen;
+  color: var(--blue);
+  letter-spacing: -0.025em;
+}
+.report h2 {
+  font-size: clamp(30px, 2.65vw, 44px);
+  text-align: left;
+  padding: 7px 0 8px 6%;
+  transform: skew(-2deg);
+}
+.report time {
+  font-size: 22px;
+  padding-right: 6px;
+}
+.print {
+  position: relative;
+  margin: 26px 3% 22px;
+  transform: rotate(-1.1deg);
+  box-shadow: 1px 4px 7px #3826083d;
+}
+.print .photo {
+  padding: 11px;
+  background: #fffcf3;
+  outline: 1px solid #5137191c;
+}
+.print img {
+  aspect-ratio: 1.62;
+  border-radius: 0;
+}
+.print:before,
+.print:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(
+    135deg,
+    #594934,
+    #302619 48%,
+    #231e16 49%,
+    transparent 50%
+  );
+  top: -4px;
+  left: -4px;
+}
+.print:after {
+  transform: rotate(180deg);
+  inset: auto -4px -4px auto;
+}
+.reverse {
+  position: absolute;
+  bottom: 20px;
+  right: 24px;
+  color: #fffaf0;
+  background: #17140fd9;
+  border: 1px solid #ffffff50;
+  font-size: 13px;
+  padding: 7px 11px;
+  border-radius: 3px;
+}
+.reverse:hover {
+  background: #173932;
+}
+.reverse i {
+  font-size: 15px;
+}
+.lesson p {
+  line-height: 1.55;
+  font-size: 17px;
+  margin: 0 3% 18px;
+}
+.lesson footer,
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.lesson footer {
+  border-top: 1px solid var(--rule);
+  padding: 14px 0 32px;
+}
+.lesson footer button,
+.roll .row button:not(.hand) {
+  font-size: 14px;
+  font-weight: 650;
+  gap: 7px;
+}
+.lesson footer button:last-child,
+.roll .row button:not(.hand) {
+  color: var(--accent);
+}
+.lesson footer button:hover,
+.roll button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.roll h2 {
+  font-size: clamp(25px, 2vw, 34px);
+}
+.hand {
+  font: 600 32px Pen;
+  color: var(--blue);
+  position: relative;
+  width: 80px;
+  transform: rotate(-6deg);
+}
+.hand svg {
+  position: absolute;
+  width: 100%;
+  color: #af382e;
+}
+.mentor {
+  font-size: 14px;
+  margin: 10px 0 18px;
+}
+.mentor button {
+  font-size: 23px;
+  margin-left: 5px;
+}
+.register-lines {
+  border-top: 2px solid var(--ink);
+  background: linear-gradient(
+    90deg,
+    transparent 35px,
+    var(--red) 35px 36px,
+    transparent 36px
+  );
+}
+.register-lines > div,
+.register-lines button {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+  width: 100%;
+  justify-content: start;
+  padding: 9px 0;
+  gap: 12px;
+  text-align: left;
+}
+.register-lines button {
+  font-size: 15px;
+}
+.register-lines button:hover,
+.school-club:hover {
+  background: #ddd1b74d;
+}
+.register-lines small:first-child {
+  width: 36px;
+  text-align: center;
+  flex: none;
+}
+.register-lines img,
+.register-lines em {
+  width: 35px;
+  height: 40px;
+  border-radius: 1px;
+  flex: none;
+  filter: grayscale(1) sepia(0.22);
+}
+.register-lines button:hover img {
+  filter: none;
+}
+.register-lines i,
+.school-club i {
+  margin-left: auto;
+  font-size: 16px;
+}
+.actions {
+  margin: 18px 0 42px;
+}
+.actions i,
+.lesson footer i {
+  font-size: 18px;
+}
+.school-club {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.school-club svg {
+  width: 46px;
+  color: var(--blue);
+  transform: rotate(-8deg);
+}
+.school-club small {
+  font-size: 13px;
+}
+.roll .row:has(+ .school-club) {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 14px;
+}
+.v21 dialog {
+  background: var(--grain), var(--paper);
+  border-radius: 4px;
+  color: var(--ink);
+  box-shadow: 3px 3px #d2bf92;
+}
+.v21 dialog::backdrop {
+  background: #041e1bd6;
+}
+.v21 dialog .student,
+.v21 dialog .club {
+  border-bottom: 1px solid var(--rule);
+}
+.v21 dialog button:hover:not(.primary) {
+  color: var(--accent);
+}
+.v21 dialog input {
+  background: #fffaf0;
+}
+.backprint {
+  margin: 20px 0;
+  background:
+    var(--grain), repeating-linear-gradient(#fffdf4 0 35px, #c3d3de 35px 36px);
+  padding: 34px;
+  box-shadow: 0 3px 8px #0002;
+  transform: rotate(1deg);
+}
+.backprint p,
+.backprint strong {
+  font: 600 32px/36px Pen;
+  color: var(--blue);
+  margin: 24px 0 36px;
+}
+.backprint strong {
+  display: block;
+  text-align: right;
+  font-size: 25px;
+}
+.leaf-tabs,
+.roll-picker {
+  display: none;
+}
+.v21 h1,
+.v21 h2,
+.wordmark {
+  letter-spacing: -0.025em;
+}
+.roll-inner {
+  position: relative;
+}
+.ribbon {
+  top: -77px;
+  right: 3%;
+}
+@media (min-height: 980px) and (min-width: 951px) {
+  .roll-inner {
+    position: sticky;
+    top: 76px;
+  }
+}
+@media (max-height: 780px) and (min-width: 951px) {
+  .cloth {
+    gap: 17px;
+    position: static;
+  }
+  .cloth nav button {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 1190px) {
+  .binding {
+    grid-template-columns: 205px minmax(0, 1fr);
+    padding: 16px 21px 24px 0;
+  }
+  .cloth {
+    padding: 10px 16px;
+  }
+  .wordmark {
+    font-size: 24px;
+  }
+  .wordmark svg {
+    width: 44px;
+  }
+  .chronicle {
+    padding: 28px 4%;
+    --date: 19%;
+  }
+  .roll {
+    padding-left: 7%;
+    padding-right: 6%;
+  }
+  .sheet-title h1 {
+    font-size: 35px;
+  }
+  .report time,
+  .report span {
+    font-size: 20px;
+  }
+  .ruler .rail button {
+    font-size: 14px;
+  }
+  .ruler .rail {
+    margin-left: 2%;
+  }
+  .ruler small {
+    font-size: 10px;
+  }
+  .lesson footer button {
+    font-size: 13px;
+  }
+  .roll h2 {
+    font-size: 25px;
+  }
+  .lesson p {
+    font-size: 16px;
+  }
+  .v21 .primary {
+    padding: 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 950px) {
+  .binding {
+    display: block;
+    padding: 0 16px 30px 10px;
+  }
+  .cloth {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    padding: 12px 3px;
+  }
+  .wordmark {
+    justify-content: flex-start;
+    font-size: 22px;
+    gap: 7px;
+  }
+  .wordmark br {
+    display: none;
+  }
+  .wordmark span {
+    word-spacing: 2px;
+  }
+  .wordmark svg {
+    width: 36px;
+  }
+  .cloth nav {
+    display: flex;
+    order: 4;
+    grid-column: 1/-1;
+    overflow: auto;
+    gap: 18px;
+    scrollbar-width: none;
+    padding-bottom: 3px;
+  }
+  .cloth nav button,
+  .cloth nav button:first-child {
+    box-shadow: none;
+    background: none;
+    color: #fdf4d7;
+    padding: 3px 0;
+    font-size: 14px;
+  }
+  .cloth nav button:first-child {
+    display: none;
+  }
+  .cloth nav button:hover {
+    color: #fae3b1;
+  }
+  .cloth nav i {
+    display: none !important;
+  }
+  .me,
+  .find {
+    padding: 3px;
+    border: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .me img {
+    width: 33px;
+    height: 33px;
+  }
+  .me span,
+  .exlibris {
+    display: none;
+  }
+  .spread {
+    grid-template-columns: minmax(0, 1fr) 286px;
+  }
+  .ruler small {
+    display: none;
+  }
+  .ruler .rail {
+    margin: 0;
+  }
+  .ruler .rail button:first-child {
+    border: 0;
+  }
+  .sheet-title h1 {
+    font-size: 32px;
+  }
+  .roll h2 {
+    font-size: 23px;
+  }
+  .register-lines button {
+    font-size: 14px;
+  }
+  .actions {
+    margin-bottom: 26px;
+  }
+  .roll .row button:not(.hand) {
+    font-size: 13px;
+  }
+  .report time,
+  .report span {
+    font-size: 19px;
+  }
+  .print {
+    margin: 19px 1%;
+  }
+  .lesson p {
+    margin-inline: 0;
+  }
+  .columns span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 745px) {
+  .binding {
+    padding-inline: 7px 13px;
+  }
+  .cloth {
+    padding-inline: 9px 3px;
+  }
+  .cloth nav {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .cloth nav button {
+    font-size: 13px;
+  }
+  .leaf-tabs {
+    display: flex;
+    gap: 4px;
+    margin-left: 10px;
+  }
+  .leaf-tabs button {
+    font-size: 14px;
+    padding: 10px 20px;
+    background: #d7c9a7;
+    color: #243f32;
+    border-radius: 4px 4px 0 0;
+  }
+  .leaf-tabs .current {
+    background: var(--grain), var(--paper);
+    box-shadow: 0 3px var(--paper);
+    position: relative;
+    z-index: 1;
+  }
+  .spread {
+    display: block;
+  }
+  .spread:not(.turned) .roll,
+  .turned .chronicle {
+    display: none;
+  }
+  .roll-picker {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .roll-picker select {
+    border: 1px solid var(--rule);
+    padding: 6px;
+  }
+  .roll,
+  .chronicle {
+    padding: 20px 4%;
+    background: linear-gradient(90deg, #6e591d22, transparent 11px);
+    box-shadow: none;
+  }
+  .ribbon {
+    top: -26px;
+    height: 60px;
+  }
+  .chronicle {
+    --date: 21%;
+    --scope: 21%;
+  }
+  .sheet-title .row {
+    flex-wrap: nowrap;
+  }
+  .sheet-title h1 {
+    font-size: clamp(24px, 6.6vw, 36px);
+  }
+  .sheet-title .primary {
+    font-size: 12px;
+    gap: 4px;
+    padding: 9px 7px;
+  }
+  .sheet-title i {
+    font-size: 16px;
+  }
+  .ruler {
+    margin: 16px 0 15px;
+  }
+  .ruler .rail button {
+    font-size: 13px;
+  }
+  .report time,
+  .report span {
+    font-size: 18px;
+  }
+  .report h2 {
+    font-size: 25px;
+  }
+  .columns span {
+    font-size: 10px;
+    padding: 5px 2px;
+  }
+  .print .photo {
+    padding: 7px;
+  }
+  .print:before,
+  .print:after {
+    width: 24px;
+    height: 24px;
+  }
+  .reverse {
+    font-size: 11px;
+    padding: 6px 8px;
+    bottom: 12px;
+    right: 13px;
+    gap: 5px;
+  }
+  .lesson p {
+    font-size: 15px;
+  }
+  .lesson footer button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .lesson footer {
+    padding-bottom: 22px;
+  }
+  .roll h2 {
+    font-size: 28px;
+  }
+  .backprint {
+    padding: 16px;
+  }
+  .backprint p {
+    font-size: 26px;
+  }
+  .v21 dialog .row {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .wordmark {
+    font-size: 20px;
+  }
+  .sheet-title h1 {
+    font-size: 22px;
+  }
+  .roll h2 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 950px) {
+  .find i.ph {
+    font-size: 23px;
+  }
+  .cloth .exlibris {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    grid-column: 1/-1;
+    order: 3;
+    transform: none;
+    padding: 0;
+    outline: none;
+    box-shadow: none;
+    background: none;
+    color: #fcf4da;
+  }
+  .exlibris strong,
+  .exlibris small {
+    display: none;
+  }
+  .exlibris span {
+    margin: 0;
+    color: inherit;
+    width: auto;
+    border: 0;
+    font: 13px DM;
+  }
+  .exlibris:before {
+    content: 'II LO im. Jana III Sobieskiego ·';
+    font-size: 13px;
+  }
+}
+@media (min-width: 951px) and (max-width: 1070px) {
+  .ruler small {
+    display: none;
+  }
+  .ruler .rail {
+    margin: 0;
+  }
+  .ruler .rail button:first-child {
+    border: 0;
+  }
+  .sheet-title h1 {
+    font-size: 29px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .backprint,
+  .turned .roll {
+    animation: reveal 0.26s ease-out;
+    transform-origin: left center;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.3;
+      transform: perspective(900px) rotateY(15deg);
+    }
+  }
+}

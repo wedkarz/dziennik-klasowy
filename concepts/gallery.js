@@ -1,11 +1,11 @@
 const main = document.querySelector('main')
 const ids = directions.map((_, i) => i + 1)
-const recent = ids.slice(10)
+const recent = ids.slice(10, 20)
 const picks = [1, 4, 5]
 const archive = ids.slice(0, 10).filter((j) => !picks.includes(j))
-const order = [...recent, ...picks, ...archive]
+const order = [21, ...recent, ...picks, ...archive]
 const page = (i) => (i > 10 ? 'school' : 'view') + '.html?d=' + i
-const num = (i) => String(i).padStart(2, '0')
+const num = (i) => (i === 21 ? '11B' : String(i).padStart(2, '0'))
 const title = (i) => num(i) + ' / ' + directions[i - 1][0]
 const key = 'dk-shortlist'
 let saved = []
@@ -18,7 +18,7 @@ let phone = false
 const star = (i) =>
   `<button class="star" data-id="${i}" aria-label="Wybierz ${directions[i - 1][0]}" aria-pressed="${saved.includes(i)}">${saved.includes(i) ? '★' : '☆'}</button>`
 const compare = (i) =>
-  [i, ...saved, 11, 1, ...order]
+  [i, ...saved, 11, 21, ...order]
     .filter((v, j, a) => v && a.indexOf(v) === j)
     .slice(0, 2)
     .join('/')
@@ -83,7 +83,9 @@ function render() {
     main.className = 'grid'
     main.innerHTML = `<header><strong>Dziennik Klasowy</strong><a href="#saved">★ Wybrane (${saved.length})</a><a class="dark" href="#compare/${compare()}">Porównaj</a></header>
  <nav class="rounds">${[
-   ['#all', 'Nowe 11–20'],
+   ['#21', '11B · Dziennik'],
+   ['#compare/11/21', '11 i 11B'],
+   ['#all', '11–20'],
    ['#picks', '01, 04 i 05'],
    ['#old', 'Archiwum'],
  ]

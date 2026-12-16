@@ -6,6 +6,16 @@ Star two designs, then choose Compare. Switch either design with its menu. Mobil
 
 The designs explore different first actions for the same fictional class. Try finding a classmate, opening an old photo or planning a reunion. All people, dates, places and conversations are illustrative. Interactions such as sending messages, adding posts and confirming attendance run in memory and reset on reload. These prototypes are isolated from the application and its database.
 
+## 11B · Dziennik klasowy
+
+[Otwórz dziennik](school.html?d=21) lub [porównaj z 11](index.html#compare/11/21). Na telefonie zakładki przełączają strony zeszytu. Odwróć pierwsze zdjęcie, a następnie zmień rok szkolny i sprawdź, jak zmienia się klasa. Numery na liście wynikają z alfabetycznego porządku nazwisk. Dane są przykładowe.
+
+![Dziennik klasowy](shots/21.jpg)
+
+[Podgląd na telefonie](shots/21-mobile.jpg)
+
+Najważniejszą inspiracją były [archiwalne dzienniki lekcyjne, s. 75](https://ssah.szczecin.pl/files/SSAH_2018.pdf#page=75). Wzięliśmy z nich podział na rubryki i numerację. W poszukiwaniach pomogły też [School Yearbook Design](https://dribbble.com/shots/26298015-School-Yearbook-Design), [Scrapbook Studio](https://dribbble.com/shots/27204907-Scrapbook-Studio-Craft-Memories-into-Stories) oraz [identyfikacja studia Cocolia](https://www.itsnicethat.com/articles/cocolia). Znak książki i rysunki grup powstały w SVG na potrzeby prototypu.
+
 ## Druga runda · Życie szkoły
 
 Galeria otwiera projekty 11–20. Zakładka [01, 04 i 05](index.html#picks) zachowuje wcześniejsze propozycje, pozostałe są w archiwum. Można [porównać 01 z 11](index.html#compare/1/11).
