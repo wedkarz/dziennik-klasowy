@@ -112,3 +112,32 @@ test('Prywatny profil i usunięcie konta', async () => {
   await user('erase', auth)
   await user('login', auth, 400)
 })
+test('Zatwierdzanie, zmiana trybu i jednorazowe zaproszenie', async () => {
+  const owner = browser(),
+    guest = browser()
+  const auth = {
+    email: 'role@example.org',
+    password: 'test-password',
+    name: 'Ela',
+  }
+  const { id: target } = await guest('register', auth)
+  await owner('login', { email: 'Jan@example.com', password: auth.password })
+  const { id: cid } = await owner('class', {
+    school: 1,
+    name: '7B',
+    start: 1988,
+    end: 1995,
+    mode: 'moderated',
+  })
+  await guest('join', { cid })
+  await guest('chat', { cid, after: 0 }, 403)
+  await guest('decide', { cid, target, accept: true }, 403)
+  await owner('decide', { cid, target, accept: true })
+  await guest('chat', { cid, after: 0 })
+  await guest('leave', { cid })
+  await owner('mode', { cid, mode: 'private' })
+  await guest('join', { cid }, 403)
+  const { invite: code } = await owner('invite', { cid })
+  await guest('redeem', { code })
+  await guest('redeem', { code }, 400)
+})

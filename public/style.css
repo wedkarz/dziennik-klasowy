@@ -164,7 +164,7 @@ em {
   white-space: nowrap;
 }
 em:after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: -11px;
   height: 11px;
@@ -233,7 +233,7 @@ figure {
   justify-self: center;
 }
 figure:before {
-  content: '';
+  content: "";
   position: absolute;
   top: -16px;
   left: 33%;
@@ -265,8 +265,8 @@ figure img {
 figcaption {
   text-align: center;
   font:
-    24px/2.2 'Bradley Hand',
-    'Segoe Print',
+    24px/2.2 "Bradley Hand",
+    "Segoe Print",
     cursive;
   transform: rotate(-2deg);
 }
@@ -402,10 +402,10 @@ dialog form button {
   width: 100%;
   margin: 16px 0;
 }
-[role='status'] {
+[role="status"] {
   color: var(--red);
 }
-[role='alert'] {
+[role="alert"] {
   position: fixed;
   bottom: 15px;
   left: 5%;
@@ -551,4 +551,43 @@ dialog form button {
   figcaption {
     font-size: 20px;
   }
+}
+details,
+.inline {
+  margin: 14px 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--red);
+  font-weight: 600;
+}
+.inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  vertical-align: bottom;
+  max-width: 100%;
+  margin-right: 12px;
+}
+.inline label {
+  min-width: 0;
+  max-width: 100%;
+}
+.inline [role="status"] {
+  max-width: 300px;
+}
+input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  margin: 0 12px;
+}
+dialog .link {
+  margin: 8px;
+}
+.grid a.card {
+  display: block;
+}
+nav {
+  flex-wrap: wrap;
 }

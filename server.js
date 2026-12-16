@@ -1,3 +1,4 @@
+import { community } from './lib/community.js'
 import { member, state, photoAccess, blocked } from './lib/state.js'
 import { account, limit } from './lib/account.js'
 import { migrate } from './lib/migrate.js'
@@ -148,44 +149,24 @@ async function api(action, b, token, res) {
     run('DELETE FROM sessions WHERE token=?', token)
     return {}
   }
-  if (action === 'school') {
-    const site = field('site', 400, true)
-    check(
-      !site || (URL.canParse(site) && /^https?:\/\//i.test(site)),
-      'Podaj pełny adres strony.',
-    )
-    return {
-      id: run(
-        'INSERT INTO schools(name,city,address,site,email,phone) VALUES(?,?,?,?,?,?)',
-        field('name'),
-        field('city'),
-        field('address'),
-        site,
-        field('email', 254, true),
-        field('phone', 30, true),
-      ).lastInsertRowid,
-    }
-  }
-  if (action === 'class') {
-    check(school)
-    const start = number('start', 1800, 2100)
-    return transaction(() => {
-      const id = run(
-        'INSERT INTO classes(school,name,start,end) VALUES(?,?,?,?)',
-        school,
-        field('name', 30).toUpperCase(),
-        start,
-        number('end', start, 2100),
-      ).lastInsertRowid
-      run('INSERT INTO members(cid,uid) VALUES(?,?)', id, uid)
-      return { id }
-    })
-  }
-  if (action === 'join') {
-    check(cid && one('SELECT id FROM classes WHERE id=?', cid))
-    run('INSERT OR IGNORE INTO members(cid,uid) VALUES(?,?)', cid, uid)
-    return {}
-  }
+  const ctx = { action, b, uid, school, cid, recipient, field, number, check }
+  if (
+    [
+      'school',
+      'class',
+      'join',
+      'teacher',
+      'history',
+      'alumni',
+      'redeem',
+      'leave',
+      'invite',
+      'mode',
+      'merge',
+      'decide',
+    ].includes(action)
+  )
+    return transaction(() => community(ctx))
   if (cid) check(member(uid, cid), 'Dołącz do klasy.', 403)
   if (action === 'upload') {
     check(!(school && cid))
@@ -241,14 +222,7 @@ async function api(action, b, token, res) {
         )
   }
   check(cid)
-  if (action === 'teacher')
-    run(
-      'INSERT INTO teachers(cid,name,subject) VALUES(?,?,?)',
-      cid,
-      field('name'),
-      field('subject'),
-    )
-  else if (action === 'event') {
+  if (action === 'event') {
     const date = field('date')
     check(Date.parse(date) > Date.now(), 'Wybierz przyszły termin.')
     transaction(() => {

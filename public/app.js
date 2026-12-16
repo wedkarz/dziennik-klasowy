@@ -232,6 +232,7 @@ function details(s) {
     ) +
     '</p>' +
     `<p>${icon('pin')} ${esc(s.city)}, ${esc(s.address)}</p><p>${esc(s.phone)} &nbsp; ${esc(s.email)} &nbsp; ${s.site ? `<a class="link" href="${esc(s.site)}">Strona szkoły ↗</a>` : ''}</p>` +
+    schoolTools(s) +
     title('Klasy', button('class', '+ Dodaj klasę', s.id)) +
     grid(
       db.classes.filter((c) => c.school === s.id).map(classCard),
@@ -272,21 +273,36 @@ function classroom(c) {
       className(c),
       joined(c.id)
         ? `<a class="btn" href="#chat/${c.id}">Czat klasowy</a>`
-        : button('join', 'Dołącz do klasy', c.id),
+        : !db.uid
+          ? button('login', 'Zaloguj się')
+          : c.mode === 'private'
+            ? 'Tylko z zaproszeniem'
+            : form(
+                'join',
+                c.mode === 'open' ? 'Dołącz do klasy' : 'Wyślij prośbę',
+                { cid: c.id },
+                roleField(),
+              ),
     )
   if (!joined(c.id)) return html
   return (
     html +
+    classTools(c) +
     title('Osoby w klasie') +
-    grid(db.users.filter((u) => joined(c.id, u.id)).map(userCard)) +
+    grid(
+      db.users
+        .filter((u) => joined(c.id, u.id))
+        .map(
+          (u) =>
+            '<div>' +
+            userCard(u) +
+            esc(db.members.find((m) => m.uid === u.id && m.cid === c.id).role) +
+            '</div>',
+        ),
+    ) +
     title('Nauczyciele', button('teacher', '+ Dodaj nauczyciela', c.id)) +
     grid(
-      db.teachers
-        .filter((t) => t.cid === c.id)
-        .map(
-          (t) =>
-            `<article class="card"><h3>${esc(t.name)}</h3>${esc(t.subject)}</article>`,
-        ),
+      db.teachers.filter((t) => t.cid === c.id).map(teacherCard),
       'Dodaj pierwszego nauczyciela.',
     ) +
     meetings(c.id) +
@@ -370,9 +386,9 @@ async function render() {
     }
     if (!page || page === 'home' || page === 'how') {
       main.innerHTML =
-        home() +
+        (db.uid && page !== 'how' ? '' : home()) +
         (db.uid
-          ? `<section class="wrap page">${title('Moje klasy') + grid(mine.map(classCard))}</section>`
+          ? `<section class="wrap page">${title('Moje klasy', '<a href="#schools">Znajdź szkołę →</a>') + grid(mine.map(classCard)) + title('Moje szkoły') + grid(db.schools.filter((s) => db.alumni.some((a) => a.uid === db.uid && a.school === s.id)).map(schoolCard))}</section>`
           : '')
       if (page === 'how') $('#how').scrollIntoView()
       return
@@ -382,6 +398,26 @@ async function render() {
     else if (page === 'school' && school(id)) body = details(school(id))
     else if (page === 'class' && group) body = classroom(group)
     else if (!db.uid) body = gate()
+    else if (page === 'invite')
+      body =
+        title('Zaproszenie do klasy') +
+        form('redeem', 'Przyjmij zaproszenie', { code: raw }, roleField())
+    else if (page === 'staff')
+      body =
+        title('Nauczyciel') +
+        grid(
+          db.teachers
+            .filter((t) => t.staff === id)
+            .map(
+              (t) =>
+                teacherCard(t) +
+                '<a href="#class/' +
+                t.cid +
+                '">' +
+                className(db.classes.find((c) => c.id === t.cid)) +
+                '</a>',
+            ),
+        )
     else if (page === 'meet') body = meetings()
     else if (page === 'user' && person(id)) body = profile(person(id))
     else if (page === 'messages')
@@ -451,6 +487,126 @@ function select(name, label, options, value) {
     '</select></label>'
   )
 }
+function form(action, label, data = {}, fields = '', confirmText = '') {
+  return `<form class="inline" data-form="${action}" data-params="${esc(JSON.stringify(data))}" data-confirm="${esc(confirmText)}">${fields}<button>${esc(label)}</button><span role="status"></span></form>`
+}
+const panel = (label, content) =>
+  '<details><summary>' + esc(label) + '</summary>' + content + '</details>'
+const roleField = () =>
+  select('role', 'Rola', {
+    Uczeń: 'Uczeń / absolwent',
+    Nauczyciel: 'Nauczyciel',
+    Gość: 'Gość',
+  })
+const modes = {
+  open: 'Otwarta',
+  moderated: 'Zatwierdzanie zgłoszeń',
+  private: 'Tylko z zaproszeniem',
+}
+const historyFields = (s) =>
+  input(
+    'aliases',
+    'Dawne nazwy i adresy',
+    'text',
+    'value="' + esc(s.aliases) + '"',
+  ) +
+  input('closed', 'Szkoła zlikwidowana', 'checkbox', s.closed ? 'checked' : '')
+function schoolTools(s) {
+  if (!db.uid) return gate()
+  const school = s.id
+  const enrolled = db.alumni.some(
+    (a) => a.school === school && a.uid === db.uid,
+  )
+  const people = db.users.filter(
+    (u) =>
+      db.graduates.includes(u.id) ||
+      db.alumni.some((a) => a.school === school && a.uid === u.id),
+  )
+  return (
+    (db.admin || s.owner === db.uid
+      ? panel(
+          'Historia szkoły',
+          form('history', 'Zapisz', { school }, historyFields(s)),
+        )
+      : '') +
+    (enrolled
+      ? form('alumni', 'Opuść szkołę', { school, leave: true })
+      : panel(
+          'Dołącz do szkoły',
+          form('alumni', 'Dołącz', { school }, roleField()),
+        )) +
+    title('Społeczność szkoły') +
+    grid(people.map(userCard), 'Dołącz jako pierwsza osoba.')
+  )
+}
+function classTools(c) {
+  const cid = c.id
+  let html = form(
+    'leave',
+    'Opuść klasę',
+    { cid },
+    '',
+    'Opuścić klasę? Utracisz dostęp do jej galerii i rozmów.',
+  )
+  if (c.owner === db.uid || db.admin) {
+    html +=
+      form('invite', 'Utwórz zaproszenie', { cid }) +
+      form(
+        'mode',
+        'Zmień tryb',
+        { cid },
+        select('mode', 'Dostęp', modes, c.mode),
+        'Zmiana unieważni zaproszenia i zgłoszenia. Kontynuować?',
+      )
+    const others = db.classes.filter(
+      (x) =>
+        x.school === c.school &&
+        x.mode === c.mode &&
+        x.id !== cid &&
+        (db.admin || x.owner === db.uid),
+    )
+    if (others.length)
+      html += form(
+        'merge',
+        'Połącz klasy',
+        { cid },
+        select(
+          'target',
+          'Dołącz drugą klasę',
+          Object.fromEntries(others.map((x) => [x.id, x.name + ' ' + x.end])),
+        ),
+        'Wszyscy członkowie uzyskają dostęp do wspólnej historii. Scalić klasy?',
+      )
+  }
+  const requests = db.requests
+    .filter((r) => r.cid === cid)
+    .map(
+      (r) =>
+        '<p>' +
+        esc(r.name) +
+        ' · ' +
+        esc(r.role) +
+        '</p>' +
+        form('decide', 'Przyjmij', { cid, target: r.uid, accept: true }) +
+        form('decide', 'Odrzuć', { cid, target: r.uid }),
+    )
+    .join('')
+  return requests + panel('Ustawienia klasy · ' + modes[c.mode], html)
+}
+function teacherCard(t) {
+  return (
+    '<article class="card"><a href="#staff/' +
+    t.staff +
+    '"><h3>' +
+    esc(t.name) +
+    '</h3></a>' +
+    esc(t.subject) +
+    (t.tutor ? ' · Wychowawca' : '') +
+    (t.account ? ' · <a href="#user/' + t.account + '">Profil</a>' : '') +
+    '</article>'
+  )
+}
+
 function editor(action, id) {
   const name = input('name', 'Imię i nazwisko')
   const auth =
@@ -517,6 +673,8 @@ function editor(action, id) {
       input('name', 'Nazwa szkoły') +
         input('city', 'Miejscowość') +
         input('address', 'Ulica i numer') +
+        input('kind', 'Typ szkoły', 'text', '') +
+        historyFields({}) +
         input('site', 'Strona WWW', 'url', 'placeholder="https://"') +
         input('phone', 'Telefon szkoły', 'tel', '') +
         input('email', 'E-mail szkoły', 'email', ''),
@@ -526,11 +684,22 @@ function editor(action, id) {
       `<label>Szkoła<select name="school">${db.schools.map((s) => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${esc(s.city)} · ${esc(s.name)} · ${esc(s.address)}</option>`).join('')}</select></label>` +
         input('name', 'Oznaczenie klasy, np. IV B') +
         year('start', 'Rok rozpoczęcia') +
-        year('end', 'Rok zakończenia'),
+        year('end', 'Rok zakończenia') +
+        roleField() +
+        select('mode', 'Dostęp', modes, 'moderated'),
     ],
     teacher: [
       'Dodaj nauczyciela',
-      name + input('subject', 'Przedmiot lub funkcja'),
+      select('staff', 'Nauczyciel', {
+        '': 'Nowa osoba',
+        ...Object.fromEntries(
+          db.teachers.map((t) => [t.staff, t.name + ' · ' + t.subject]),
+        ),
+      }) +
+        input('name', 'Imię i nazwisko nowej osoby', 'text', '') +
+        input('subject', 'Przedmiot lub funkcja') +
+        input('tutor', 'Wychowawca', 'checkbox', '') +
+        input('link', 'To ja (nowa osoba)', 'checkbox', ''),
     ],
     event: [
       'Zaplanuj spotkanie',
@@ -580,8 +749,7 @@ document.onclick = async (e) => {
       navigate('home')
       return
     }
-    if (action === 'join') await api(action, { cid: id })
-    else if (action === 'remove') {
+    if (action === 'remove') {
       if (!confirm('Usunąć zdjęcie?')) return
       await api(action, { id })
     } else if (action === 'rsvp') {
@@ -612,7 +780,11 @@ document.onsubmit = async (e) => {
   const form = e.target,
     id = Number(form.dataset.id)
   let action = form.dataset.form
-  const data = Object.fromEntries(new FormData(form))
+  if (form.dataset.confirm && !confirm(form.dataset.confirm)) return
+  const data = {
+    ...JSON.parse(form.dataset.params || '{}'),
+    ...Object.fromEntries(new FormData(form)),
+  }
   if (action === 'search')
     return navigate('search/' + encodeURIComponent(data.query.trim()))
   const submit = form.querySelector('button')
@@ -629,6 +801,14 @@ document.onsubmit = async (e) => {
     if (['event', 'teacher'].includes(action)) data.cid = id
     if (action === 'reset') data.code = location.hash.split('/')[1]
     const result = await api(action, data)
+    if (result.invite) {
+      modal(
+        '<h2>Zaproszenie</h2><p>Jednorazowy link jest ważny 7 dni.</p><input readonly value="' +
+          esc(location.origin + '/#invite/' + result.invite) +
+          '">',
+      )
+      return
+    }
     if (result.message) notify(result.message)
     if (result.path) return navigate(result.path)
     dialog.close()
