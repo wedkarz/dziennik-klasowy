@@ -257,3 +257,19 @@ test('Głosowanie i ponowne potwierdzenie terminu', async () => {
     ),
   )
 })
+test('Zgłoszenie i decyzja wymagają odrębnych uprawnień', async () => {
+  const a = browser(),
+    b = browser()
+  const auth = { password: 'test-password' }
+  await a('login', { ...auth, email: 'Anna@example.com' })
+  const { id } = await b('login', { ...auth, email: 'Jan@example.com' })
+  await a('report', { kind: 'photo', target: 2, reason: 'Błędne zdjęcie' })
+  await a('queue', {}, 403)
+  const { run } = await import('./lib/db.js')
+  run('UPDATE users SET admin=1 WHERE id=?', id)
+  const [report] = await b('queue')
+  await b('review', { id: report.id, decision: 'remove' })
+  await a('/photo/2', {}, 403)
+  assert.equal((await b('queue'))[0].reviewer, id)
+  run('UPDATE users SET admin=0 WHERE id=?', id)
+})

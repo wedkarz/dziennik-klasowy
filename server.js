@@ -1,3 +1,4 @@
+import { moderate } from './lib/moderation.js'
 import { events } from './lib/events.js'
 import { chat, attachment } from './lib/chat.js'
 import { mark } from './lib/activity.js'
@@ -143,7 +144,17 @@ async function api(action, b, token, res) {
   if (action === 'attachment') return attachment(uid, number('id'), check)
   if (action === 'photo') {
     const photo = one('SELECT * FROM photos WHERE id=?', number('id'))
-    check(photoAccess(uid, photo), 'Brak dostępu.', 403)
+    check(
+      photoAccess(uid, photo) ||
+        (photo &&
+          one(
+            "SELECT 1 FROM reports JOIN users ON users.id=? WHERE users.admin=1 AND kind='photo' AND target=? AND decision IS NULL",
+            uid,
+            photo.id,
+          )),
+      'Brak dostępu.',
+      403,
+    )
     return photo.data
   }
   check(uid, 'Zaloguj się.', 401)
@@ -178,6 +189,8 @@ async function api(action, b, token, res) {
     return transaction(() => community(ctx))
   if (['post', 'deletePost'].includes(action))
     return transaction(() => post(ctx))
+  if (['queue', 'report', 'review'].includes(action))
+    return transaction(() => moderate(ctx))
   if (cid) check(member(uid, cid), 'Dołącz do klasy.', 403)
   if (
     ['album', 'upload', 'portrait', 'tag', 'tagDecision', 'remove'].includes(

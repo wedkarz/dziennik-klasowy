@@ -165,10 +165,88 @@ function activity() {
       '<p>Dołącz do klasy, aby śledzić nowe zdjęcia i dyskusje.</p>')
   )
 }
+function report(kind, target) {
+  return db.uid
+    ? panel(
+        'Zgłoś',
+        form(
+          'report',
+          'Wyślij zgłoszenie',
+          { kind, target },
+          input('reason', 'Powód'),
+        ),
+      )
+    : ''
+}
+async function moderation() {
+  const rows = await api('queue')
+  const labels = {
+    remove: 'Usuń treść',
+    dismiss: 'Oddal',
+    suspend: 'Zawieś konto',
+    restore: 'Przywróć konto',
+    deleted: 'Usunięto',
+  }
+  return (
+    title('Moderacja') +
+    rows
+      .map((r) => {
+        const decision = (key) =>
+          form(
+            'review',
+            labels[key],
+            { id: r.id, decision: key },
+            '',
+            'Zapisać decyzję?',
+          )
+        return (
+          '<article class="entry"><h3>#' +
+          r.id +
+          ' · ' +
+          esc(r.kind) +
+          ' ' +
+          r.target +
+          '</h3><p>' +
+          esc(r.reason) +
+          '</p><small>' +
+          date(r.created) +
+          ' · zgłasza ' +
+          r.uid +
+          '</small>' +
+          (r.decision
+            ? esc(labels[r.decision]) +
+              ' · ' +
+              date(r.reviewed) +
+              ' · ' +
+              (r.reviewer || 'system')
+            : '<p>' +
+              esc(r.item?.title || r.item?.name || '') +
+              ' ' +
+              esc(r.item?.body || r.item?.bio || '') +
+              '</p>' +
+              (r.kind === 'photo'
+                ? '<img class="large" src="/photo/' +
+                  r.target +
+                  '" alt="Zgłoszone zdjęcie">'
+                : '') +
+              decision('dismiss') +
+              decision(
+                r.kind === 'user'
+                  ? r.item?.active
+                    ? 'suspend'
+                    : 'restore'
+                  : 'remove',
+              )) +
+          '</article>'
+        )
+      })
+      .join('')
+  )
+}
 function header() {
   $('header').innerHTML = `<div class="wrap bar">
     <a class="brand" href="#home">${icon('book')}Dziennik Klasowy</a>
-    <nav><a href="#schools">Szkoły</a><a href="#classes">Klasy</a><a href="#people">Osoby</a>
+    <nav>${db.admin ? '<a href="#admin">Moderacja</a>' : ''}<a href="#schools">Szkoły</a><a href="#classes">Klasy</a><a href="#people">Osoby</a>
     ${db.uid ? `<a href="#friends">Znajomi</a><a href="#messages">Wiadomości (${db.unread.reduce((sum, r) => sum + r.total, 0)})</a><a href="#meet">Spotkania</a><a href="#home">Aktualności (${db.notices.filter((n) => !n.seen).length})</a>` : '<a href="#how">Jak to działa?</a>'}</nav>
     <div class="actions">${db.uid ? `<a href="#user/${db.uid}">${esc(person(db.uid).name)}</a>${button('logout', 'Wyloguj', '', 'plain')}` : button('login', 'Zaloguj się', '', 'plain') + button('register', 'Załóż konto')}</div></div>`
 }
@@ -417,7 +495,7 @@ function discussion(scope, id) {
                 '',
                 'Usunąć wpis wraz z odpowiedziami?',
               )
-            : '') +
+            : report('post', p.id)) +
           '</article>',
       )
       .join('')
@@ -850,7 +928,7 @@ function chat(target, name, url) {
       after = m.id
       log.insertAdjacentHTML(
         'beforeend',
-        `<article class="${m.uid === db.uid ? 'mine' : ''}"><small>${esc(person(m.uid)?.name || 'Nowa osoba')} · ${date(m.time)}</small>${esc(m.body)}${m.attached ? '<a href="/attachment/' + m.id + '"><img class="large" src="/attachment/' + m.id + '" alt="Załącznik"></a>' : ''}</article>`,
+        `<article class="${m.uid === db.uid ? 'mine' : ''}"><small>${esc(person(m.uid)?.name || 'Nowa osoba')} · ${date(m.time)}</small>${esc(m.body)}${m.uid !== db.uid ? report('message', m.id) : ''}${m.attached ? '<a href="/attachment/' + m.id + '"><img class="large" src="/attachment/' + m.id + '" alt="Załącznik"></a>' : ''}</article>`,
       )
     }
     if (bottom) log.scrollTop = log.scrollHeight
@@ -934,6 +1012,7 @@ async function render() {
       body = photoPage(db.photos.find((p) => p.id === id))
     else if (!db.uid) body = gate()
     else if (page === 'topic') body = discussion('topic', id)
+    else if (page === 'admin' && db.admin) body = await moderation()
     else if (page === 'friends') body = friendsPage()
     else if (page === 'invite')
       body =
@@ -984,6 +1063,9 @@ async function render() {
       return chat({ recipient: id }, esc(person(id)?.name), 'messages')
     else if (page === 'chat' && joined(id))
       return chat({ cid: id }, className(group), 'class/' + id)
+    if (current !== version) return
+    if (['user', 'photo'].includes(page) && body) body += report(page, id)
+    if (page === 'topic' && body) body += report('post', id)
     if (['class', 'school', 'user', 'photo', 'event'].includes(page))
       body += discussion(page === 'user' ? 'profile' : page, id)
     main.innerHTML = `<section class="wrap page">${body || 'Nie znaleziono strony.'}</section>`
