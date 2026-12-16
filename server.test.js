@@ -165,3 +165,28 @@ test('Zaproszenie, prywatność dla znajomych i blokowanie', async () => {
   await a('send', { recipient: second, body: 'test', after: 0 }, 400)
   assert.deepEqual((await b('state', { q: 'nowak lodz' })).results.users, [])
 })
+test('Widoczność albumów i zgoda oznaczonej osoby', async () => {
+  const a = browser(),
+    b = browser()
+  const auth = { password: 'test-password' }
+  await a('login', { ...auth, email: 'Anna@example.com' })
+  const { id: target } = await b('login', { ...auth, email: 'Jan@example.com' })
+  const { id: album } = await a('album', {
+    name: 'Pamiątki',
+    privacy: 'private',
+    cid: 1,
+  })
+  const { id } = await a('upload', {
+    data: readFileSync('public/class.jpg').toString('base64'),
+    title: 'Grupa',
+    year: 1997,
+    album,
+    cid: 1,
+  })
+  await b('/photo/' + id, {}, 403)
+  await a('album', { id: album, name: 'Pamiątki', privacy: 'group' })
+  await a('tag', { id, target, x: 50, y: 50 })
+  const { tags } = await b('state', { page: 'photo', id })
+  await b('tagDecision', { id, tag: tags[0].id, accept: true })
+  assert.equal((await a('state', { page: 'photo', id })).tags[0].accepted, 1)
+})

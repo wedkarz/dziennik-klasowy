@@ -1,3 +1,4 @@
+import { media, imageData } from './lib/media.js'
 import { community, relate } from './lib/community.js'
 import { member, state, photoAccess, blocked } from './lib/state.js'
 import { account, limit } from './lib/account.js'
@@ -170,27 +171,16 @@ async function api(action, b, token, res) {
   )
     return transaction(() => community(ctx))
   if (cid) check(member(uid, cid), 'Dołącz do klasy.', 403)
-  if (action === 'upload') {
-    check(!(school && cid))
-    const data = Buffer.from(field('data', 6000000), 'base64')
-    check(
-      data[0] === 255 && data[1] === 216 && data[2] === 255,
-      'Wybierz zdjęcie JPEG.',
+  if (
+    ['album', 'upload', 'portrait', 'tag', 'tagDecision', 'remove'].includes(
+      action,
     )
-    run(
-      'INSERT INTO photos(uid,cid,school,title,year,data) VALUES(?,?,?,?,?,?)',
-      uid,
-      cid,
-      school,
-      field('title'),
-      number('year', 1800, 2100),
-      data,
-    )
-    return {}
-  }
-  if (action === 'remove') {
-    run('DELETE FROM photos WHERE id=? AND uid=?', number('id'), uid)
-    return {}
+  ) {
+    const data =
+      action === 'upload'
+        ? await imageData(field('data', 6000000), check)
+        : null
+    return transaction(() => media(ctx, data))
   }
   if (action === 'send' || action === 'chat') {
     check(Boolean(cid) !== Boolean(recipient))

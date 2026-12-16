@@ -127,7 +127,8 @@ function userCard(u) {
     group
       ? school(group.school).city + ' · ' + group.name + ' · ' + group.end
       : '',
-    db.photos.find((p) => !p.cid && !p.school && p.uid === u.id),
+    db.photos.find((p) => p.id === u.avatar) ||
+      db.photos.find((p) => !p.cid && !p.school && p.uid === u.id),
   )
 }
 const gate = () =>
@@ -184,18 +185,178 @@ function directory(page, q) {
     '</div>'
   )
 }
-function album(list, kind, id, allow = true) {
+function albumsFor(kind, id) {
+  return db.albums.filter((a) =>
+    kind === 'group'
+      ? a.cid === id
+      : kind === 'building'
+        ? a.school === id
+        : !a.school && !a.cid && a.uid === id,
+  )
+}
+function albumFields(a = {}) {
   return (
-    title('Zdjęcia', allow ? button(kind, '+ Dodaj zdjęcie', id) : '') +
-    grid(
-      list.map(
-        (p) =>
-          `<article><button class="preview" data-action="preview" data-id="${p.id}"><img src="/photo/${p.id}" alt="${esc(p.title)}"></button><h3>${esc(p.title)} · ${p.year}</h3>${p.uid === db.uid ? button('remove', 'Usuń', p.id, 'link') : ''}</article>`,
-      ),
-      'Jeszcze nie ma zdjęć.',
+    input(
+      'name',
+      'Nazwa albumu',
+      'text',
+      'required value="' + esc(a.name) + '"',
+    ) +
+    select(
+      'privacy',
+      'Widoczność',
+      {
+        group: 'Jak w galerii',
+        friends: 'Tylko znajomi z dostępem',
+        private: 'Tylko ja',
+      },
+      a.privacy,
     )
   )
 }
+function photoCards(list) {
+  return grid(
+    list.map(
+      (p) =>
+        `<article><a href="#photo/${p.id}" class="preview"><img loading="lazy" src="/photo/${p.id}" alt="${esc(p.title)}"><h3>${esc(p.title)} · ${p.year}</h3></a></article>`,
+    ),
+    'Jeszcze nie ma zdjęć.',
+  )
+}
+function album(list, kind, id, allow = true) {
+  const params =
+    kind === 'group' ? { cid: id } : kind === 'building' ? { school: id } : {}
+  const albums = albumsFor(kind, id)
+  return (
+    title('Zdjęcia', allow ? button(kind, '+ Dodaj zdjęcia', id) : '') +
+    (allow && db.uid
+      ? panel('Utwórz album', form('album', 'Utwórz', params, albumFields()))
+      : '') +
+    albums
+      .map((a) =>
+        panel(
+          a.name + ' · ' + list.filter((p) => p.album === a.id).length,
+          (a.uid === db.uid
+            ? form('album', 'Zapisz', { id: a.id }, albumFields(a))
+            : '') + photoCards(list.filter((p) => p.album === a.id)),
+        ),
+      )
+      .join('') +
+    photoCards(list.filter((p) => !p.album))
+  )
+}
+function photoPage(p) {
+  const id = p.id
+  const back = p.cid
+    ? 'class/' + p.cid
+    : p.school
+      ? 'school/' + p.school
+      : 'user/' + p.uid
+  const own = p.uid === db.uid
+  const tags = db.tags
+    .map((t) => {
+      const data = { id, tag: t.id }
+      const name = t.target
+        ? '<a href="#user/' +
+          t.target +
+          '">' +
+          esc(person(t.target)?.name || 'Profil') +
+          '</a>'
+        : esc(t.label)
+      return (
+        '<article>' +
+        name +
+        (!t.accepted ? ' · czeka na potwierdzenie' : '') +
+        (!t.accepted && t.target === db.uid
+          ? form('tagDecision', 'Potwierdź', { ...data, accept: true })
+          : '') +
+        ([t.uid, t.target, p.uid].includes(db.uid)
+          ? form('tagDecision', 'Usuń oznaczenie', data)
+          : '') +
+        '</article>'
+      )
+    })
+    .join('')
+  const choices = db.users.filter(
+    (u) =>
+      u.id === db.uid ||
+      db.relations.some((r) => r.id === u.id && r.status === 'friend') ||
+      (p.cid && joined(p.cid, u.id)),
+  )
+  return (
+    '<a href="#' +
+    back +
+    '">← Galeria</a>' +
+    title(esc(p.title) + ' · ' + p.year) +
+    '<div class="picture"><img id="picture" class="large" src="/photo/' +
+    id +
+    '" alt="' +
+    esc(p.title) +
+    '">' +
+    db.tags
+      .map(
+        (t) =>
+          '<span class="pin" data-x="' +
+          t.x +
+          '" data-y="' +
+          t.y +
+          '">' +
+          esc(t.label || person(t.target)?.name || 'Osoba') +
+          '</span>',
+      )
+      .join('') +
+    '</div>' +
+    (own && !p.cid && !p.school
+      ? form('portrait', 'Ustaw jako współczesne', { id }) +
+        form('portrait', 'Ustaw jako szkolne', { id, childhood: true })
+      : '') +
+    (own ? form('remove', 'Usuń zdjęcie', { id }, '', 'Usunąć zdjęcie?') : '') +
+    (db.uid
+      ? title('Kto jest na zdjęciu?') +
+        tags +
+        '<p>Wskaż osobę na zdjęciu i wybierz jej profil.</p>' +
+        form(
+          'tag',
+          'Oznacz',
+          { id },
+          '<input type="hidden" name="x" required><input type="hidden" name="y" required>' +
+            select('target', 'Osoba', {
+              ...(p.cid ? { '': 'Osoba bez konta' } : {}),
+              ...Object.fromEntries(choices.map((u) => [u.id, u.name])),
+            }) +
+            (p.cid
+              ? input('label', 'Podpis osoby bez konta', 'text', '')
+              : '') +
+            '<output id="position"></output>',
+        )
+      : '')
+  )
+}
+function portraits(u) {
+  return (
+    '<div class="grid">' +
+    [
+      [u.childhood, 'Wtedy'],
+      [u.avatar, 'Dziś'],
+    ]
+      .filter(([id]) => id)
+      .map(
+        ([id, label]) =>
+          '<a class="card" href="#photo/' +
+          id +
+          '"><img src="/photo/' +
+          id +
+          '" alt="' +
+          label +
+          '">' +
+          label +
+          '</a>',
+      )
+      .join('') +
+    '</div>'
+  )
+}
+
 function relationship(id) {
   const rel = db.relations.find((r) => r.id === id)
   const act = (op, label) => form('relate', label, { target: id, op })
@@ -280,6 +441,7 @@ function profile(u) {
       ? button('edit', 'Edytuj profil', u.id) +
         button('erase', 'Usuń konto', u.id, 'link')
       : '') +
+    portraits(u) +
     [u.former, u.hometown, u.city, u.bio, u.today]
       .filter(Boolean)
       .map((v) => '<p>' + esc(v) + '</p>')
@@ -470,6 +632,8 @@ async function render() {
       body = directory(page, decodeURIComponent(raw))
     else if (page === 'school' && school(id)) body = details(school(id))
     else if (page === 'class' && group) body = classroom(group)
+    else if (page === 'photo' && db.photos.some((p) => p.id === id))
+      body = photoPage(db.photos.find((p) => p.id === id))
     else if (!db.uid) body = gate()
     else if (page === 'friends') body = friendsPage()
     else if (page === 'invite')
@@ -514,6 +678,10 @@ async function render() {
     else if (page === 'chat' && joined(id))
       return chat({ cid: id }, className(group), 'class/' + id)
     main.innerHTML = `<section class="wrap page">${body || 'Nie znaleziono strony.'}</section>`
+    for (const pin of document.querySelectorAll('.pin')) {
+      pin.style.left = pin.dataset.x + '%'
+      pin.style.top = pin.dataset.y + '%'
+    }
   } catch (error) {
     notify(error.message)
   }
@@ -793,8 +961,18 @@ function editor(action, id) {
       'file',
       'Zdjęcie widoczne ' + audience[action],
       'file',
-      'required accept="image/jpeg,image/png,image/webp"',
+      'multiple required accept="image/jpeg,image/png,image/webp"',
     ) +
+      select('album', 'Album', {
+        '': 'Galeria',
+        ...Object.fromEntries(
+          albumsFor(action, id)
+            .filter(
+              (a) => a.uid === db.uid || (a.event && a.privacy === 'group'),
+            )
+            .map((a) => [a.id, a.name]),
+        ),
+      }) +
       input('title', 'Podpis') +
       year('year', 'Rok wykonania', new Date().getFullYear()),
   ]
@@ -803,6 +981,14 @@ function editor(action, id) {
   )
 }
 document.onclick = async (e) => {
+  if (e.target.id === 'picture' && db.uid) {
+    const img = e.target
+    const x = Math.round((100 * e.offsetX) / img.clientWidth),
+      y = Math.round((100 * e.offsetY) / img.clientHeight)
+    $('[name=x]').value = x
+    $('[name=y]').value = y
+    $('#position').textContent = 'Pozycja ' + x + '%, ' + y + '%'
+  }
   const btn = e.target.closest('[data-action]')
   if (!btn) return
   const action = btn.dataset.action,
@@ -864,12 +1050,18 @@ document.onsubmit = async (e) => {
   const submit = form.querySelector('button')
   submit.disabled = true
   try {
+    if (action === 'tag' && data.x === '')
+      throw Error('Kliknij na zdjęciu, żeby wskazać osobę.')
     if (data.file) {
-      data.data = await jpeg(data.file)
+      const files = Array.from(form.elements.file.files)
       delete data.file
       if (action === 'building') data.school = id
       if (action === 'group') data.cid = id
-      action = 'upload'
+      for (const file of files) {
+        await api('upload', { ...data, data: await jpeg(file) })
+      }
+      dialog.close()
+      return render()
     }
     if (action === 'event') data.date = new Date(data.date).toISOString()
     if (['event', 'teacher'].includes(action)) data.cid = id

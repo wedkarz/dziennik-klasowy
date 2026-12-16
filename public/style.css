@@ -164,7 +164,7 @@ em {
   white-space: nowrap;
 }
 em:after {
-  content: "";
+  content: '';
   position: absolute;
   bottom: -11px;
   height: 11px;
@@ -233,7 +233,7 @@ figure {
   justify-self: center;
 }
 figure:before {
-  content: "";
+  content: '';
   position: absolute;
   top: -16px;
   left: 33%;
@@ -265,8 +265,8 @@ figure img {
 figcaption {
   text-align: center;
   font:
-    24px/2.2 "Bradley Hand",
-    "Segoe Print",
+    24px/2.2 'Bradley Hand',
+    'Segoe Print',
     cursive;
   transform: rotate(-2deg);
 }
@@ -402,10 +402,10 @@ dialog form button {
   width: 100%;
   margin: 16px 0;
 }
-[role="status"] {
+[role='status'] {
   color: var(--red);
 }
-[role="alert"] {
+[role='alert'] {
   position: fixed;
   bottom: 15px;
   left: 5%;
@@ -574,10 +574,10 @@ summary {
   min-width: 0;
   max-width: 100%;
 }
-.inline [role="status"] {
+.inline [role='status'] {
   max-width: 300px;
 }
-input[type="checkbox"] {
+input[type='checkbox'] {
   display: inline;
   width: auto;
   margin: 0 12px;
@@ -590,4 +590,27 @@ dialog .link {
 }
 nav {
   flex-wrap: wrap;
+}
+.picture {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+.picture img {
+  display: block;
+  cursor: crosshair;
+}
+.pin {
+  position: absolute;
+  background: var(--ink);
+  color: white;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+a.preview {
+  display: block;
+  background: none;
 }
