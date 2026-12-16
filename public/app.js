@@ -133,21 +133,14 @@ function userCard(u) {
 const gate = () =>
   `<p>Zaloguj się, żeby zobaczyć osoby i skontaktować się z nimi.</p>${button('login', 'Zaloguj się')}`
 function directory(page, q) {
-  const norm = (s) =>
-    s
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replaceAll('ł', 'l')
-  const words = norm(q).split(/\s+/)
-  const match = (...args) =>
-    words.every((w) => norm(args.join(' ')).includes(w))
-  const schools = db.schools.filter((s) => match(s.name, s.city, s.address))
-  const classes = db.classes.filter((c) =>
-    match(c.name, c.start, c.end, school(c.school).name, school(c.school).city),
+  const schools = db.schools.filter((s) => db.results.schools.includes(s.id))
+  const classes = db.classes.filter((c) => db.results.classes.includes(c.id))
+  const users = db.users.filter((u) => db.results.users.includes(u.id))
+  const teachers = db.teachers.filter((t) =>
+    (t.name + ' ' + t.subject).toLowerCase().includes(q.toLowerCase()),
   )
-  const users = db.users.filter((u) => match(u.name))
-  const teachers = db.teachers.filter((t) => match(t.name, t.subject))
+  const link = (offset) =>
+    '#' + page + '/' + encodeURIComponent(q) + '/' + offset
   const sections = {
     schools:
       title('Szkoły', button('school', '+ Dodaj szkołę')) +
@@ -180,7 +173,16 @@ function directory(page, q) {
             : '')
         : gate()),
   }
-  return search(q) + (sections[page] || Object.values(sections).join(''))
+  return (
+    search(q) +
+    (sections[page] || Object.values(sections).join('')) +
+    '<div class="row">' +
+    (db.offset
+      ? '<a href="' + link(db.offset - 24) + '">← Poprzednie</a>'
+      : '') +
+    (db.more ? '<a href="' + link(db.offset + 24) + '">Następne →</a>' : '') +
+    '</div>'
+  )
 }
 function album(list, kind, id, allow = true) {
   return (
@@ -222,6 +224,13 @@ function profile(u) {
 function details(s) {
   return (
     title(esc(s.name)) +
+    '<p>' +
+    esc(
+      [s.kind, s.region, s.aliases, s.closed ? 'Placówka zamknięta' : '']
+        .filter(Boolean)
+        .join(' · '),
+    ) +
+    '</p>' +
     `<p>${icon('pin')} ${esc(s.city)}, ${esc(s.address)}</p><p>${esc(s.phone)} &nbsp; ${esc(s.email)} &nbsp; ${s.site ? `<a class="link" href="${esc(s.site)}">Strona szkoły ↗</a>` : ''}</p>` +
     title('Klasy', button('class', '+ Dodaj klasę', s.id)) +
     grid(
@@ -338,11 +347,19 @@ async function render() {
   clearTimeout(timer)
   dialog.close()
   try {
-    const state = await api('state')
+    const [page = 'home', raw = '', offset = '0'] = location.hash
+      .slice(1)
+      .split('/')
+    const state = await api('state', {
+      page,
+      id: Number(raw),
+      offset,
+      q: decodeURIComponent(raw),
+    })
     if (current !== version) return
     db = state
     header()
-    const [page = 'home', raw = ''] = location.hash.slice(1).split('/')
+
     const id = Number(raw),
       group = db.classes.find((c) => c.id === id)
     const mine = db.classes.filter((c) => joined(c.id))
@@ -547,6 +564,11 @@ document.onclick = async (e) => {
   if (!btn) return
   const action = btn.dataset.action,
     id = Number(btn.dataset.id)
+  if (action === 'class' && !id) {
+    navigate('schools')
+    notify('Wybierz szkołę, aby dodać klasę.')
+    return
+  }
   if (action === 'close') return dialog.close()
   if (action === 'preview')
     return modal(`<img class="large" src="/photo/${id}" alt="Powiększenie">`)

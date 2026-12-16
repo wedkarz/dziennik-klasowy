@@ -1,3 +1,4 @@
+import { member, state, photoAccess, blocked } from './lib/state.js'
 import { account, limit } from './lib/account.js'
 import { migrate } from './lib/migrate.js'
 import { db, run, one, all } from './lib/db.js'
@@ -67,46 +68,6 @@ function transaction(work) {
     throw error
   }
 }
-const member = (uid, cid) =>
-  one('SELECT 1 FROM members WHERE uid=? AND cid=?', uid, cid)
-const visible = 'cid IN (SELECT cid FROM members WHERE uid=?)'
-function state(uid) {
-  return {
-    uid,
-    schools: all('SELECT * FROM schools ORDER BY id DESC'),
-    classes: all('SELECT * FROM classes ORDER BY end DESC'),
-    users: uid
-      ? all(
-          "SELECT id,name,former,hometown,city,bio,today,privacy,avatar,childhood FROM users WHERE active=1 AND (privacy='members' OR id=? )",
-          uid,
-        )
-      : [],
-    members: uid ? all('SELECT * FROM members') : [],
-    teachers: uid ? all('SELECT * FROM teachers') : [],
-    photos: all(
-      `SELECT id,uid,cid,school,title,year FROM photos WHERE school IS NOT NULL OR (cid IS NULL AND ?>0 AND uid IN (SELECT id FROM users WHERE privacy='members' OR id=?)) OR ${visible} ORDER BY id DESC`,
-      uid,
-      uid,
-      uid,
-    ),
-    events: all(
-      'SELECT * FROM events WHERE ' + visible + ' ORDER BY date',
-      uid,
-    ),
-    attending: all(
-      'SELECT * FROM attending WHERE event IN (SELECT id FROM events WHERE ' +
-        visible +
-        ')',
-      uid,
-    ),
-    contacts: all(
-      'SELECT DISTINCT CASE WHEN uid=? THEN recipient ELSE uid END AS id FROM messages WHERE recipient IS NOT NULL AND (uid=? OR recipient=?) ORDER BY id DESC',
-      uid,
-      uid,
-      uid,
-    ),
-  }
-}
 async function api(action, b, token, res) {
   const uid =
     one(
@@ -126,7 +87,7 @@ async function api(action, b, token, res) {
   }
   if (['edit', 'erase', 'reset', 'forgot'].includes(action))
     return account({ uid, b, field, action, check, transaction })
-  if (action === 'state') return state(uid)
+  if (action === 'state') return state(uid, b)
   if (action === 'register' || action === 'login') {
     const email = field('email', 254).toLowerCase()
     check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
@@ -175,20 +136,7 @@ async function api(action, b, token, res) {
   }
   if (action === 'photo') {
     const photo = one('SELECT * FROM photos WHERE id=?', number('id'))
-    check(
-      photo &&
-        (photo.school ||
-          (uid &&
-            (photo.cid
-              ? member(uid, photo.cid)
-              : photo.uid === uid ||
-                one(
-                  "SELECT 1 FROM users WHERE id=? AND privacy='members'",
-                  photo.uid,
-                )))),
-      'Brak dostępu.',
-      403,
-    )
+    check(photoAccess(uid, photo), 'Brak dostępu.', 403)
     return photo.data
   }
   check(uid, 'Zaloguj się.', 401)
