@@ -50,3 +50,57 @@ const directions = [
     'A quiet photographic archive with large prints and a year index.',
   ],
 ]
+directions.push(
+  ...[
+    [
+      'Kronika',
+      'Oś czasu',
+      'Szkolna tablica z osią czasu, klasą i grupami z wybranego roku.',
+    ],
+    [
+      'Na odbitkach',
+      'Albumy',
+      'Fotografie z klasy i szkoły w jednym albumie z filtrem roczników.',
+    ],
+    [
+      'Znam tę twarz',
+      'Rocznik',
+      'Portrety prowadzą do profili uczniów i rozmów prywatnych.',
+    ],
+    [
+      'Po lekcjach',
+      'Koła zainteresowań',
+      'Międzyklasowe grupy, ich składy i wspomnienia.',
+    ],
+    [
+      'Kadr po kadrze',
+      'Fototeka',
+      'Historia roku przewijana zdjęcie po zdjęciu, z głosami świadków.',
+    ],
+    [
+      'Dziennik',
+      'Spis klas',
+      'Rocznik, oddziały, listy uczniów i grono pedagogiczne.',
+    ],
+    [
+      'Pinezki',
+      'Tablica wspomnień',
+      'Odbitki i ręczne podpisy ułożone na wspólnej tablicy.',
+    ],
+    [
+      'Na przerwie',
+      'Rozmowy',
+      'Kanały szkoły, klasy i kółek obok prywatnej poczty.',
+    ],
+    [
+      'Wtedy i później',
+      'Porównanie lat',
+      'Dwa lata obok siebie pokazują, jak zmieniała się szkoła.',
+    ],
+    [
+      'Plan szkoły',
+      'Miejsca',
+      'Od biblioteki po salę muzyczną. Miejsca prowadzą do ludzi i historii.',
+    ],
+  ],
+)

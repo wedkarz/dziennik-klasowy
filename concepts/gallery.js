@@ -1,5 +1,10 @@
 const main = document.querySelector('main')
 const ids = directions.map((_, i) => i + 1)
+const recent = ids.slice(10)
+const picks = [1, 4, 5]
+const archive = ids.slice(0, 10).filter((j) => !picks.includes(j))
+const order = [...recent, ...picks, ...archive]
+const page = (i) => (i > 10 ? 'school' : 'view') + '.html?d=' + i
 const num = (i) => String(i).padStart(2, '0')
 const title = (i) => num(i) + ' / ' + directions[i - 1][0]
 const key = 'dk-shortlist'
@@ -11,18 +16,18 @@ try {
 } catch {}
 let phone = false
 const star = (i) =>
-  `<button class="star" data-id="${i}" aria-label="Shortlist ${directions[i - 1][0]}" aria-pressed="${saved.includes(i)}">${saved.includes(i) ? '★' : '☆'}</button>`
+  `<button class="star" data-id="${i}" aria-label="Wybierz ${directions[i - 1][0]}" aria-pressed="${saved.includes(i)}">${saved.includes(i) ? '★' : '☆'}</button>`
 const compare = (i) =>
-  [i, ...saved, ...ids]
+  [i, ...saved, 11, 1, ...order]
     .filter((v, j, a) => v && a.indexOf(v) === j)
     .slice(0, 2)
     .join('/')
 const selector = (i, side) =>
-  `<select aria-label="Direction ${side}" data-side="${side}">${ids.map((j) => `<option value="${j}" ${j === i ? 'selected' : ''}>${title(j)}</option>`).join('')}</select>`
+  `<select aria-label="Projekt ${side}" data-side="${side}">${order.map((j) => `<option value="${j}" ${j === i ? 'selected' : ''}>${title(j)}</option>`).join('')}</select>`
 const direct = (i) =>
-  `<a aria-label="Open ${title(i)} in new tab" href="view.html?d=${i}" target="_blank" rel="noopener">↗</a>`
+  `<a aria-label="Otwórz ${title(i)} w nowej karcie" href="${page(i)}" target="_blank" rel="noopener">↗</a>`
 const frame = (i) =>
-  `<div class="frame"><iframe title="${title(i)}" src="view.html?d=${i}"></iframe></div>`
+  `<div class="frame"><iframe title="${title(i)}" src="${page(i)}"></iframe></div>`
 const observer = new ResizeObserver((entries) => {
   for (const {
     target,
@@ -39,34 +44,70 @@ function render() {
   const i = Number(route)
   const pair = route === 'compare' && ids.includes(+a) && ids.includes(+b)
   const listed = route === 'saved'
-  const back = `<a href="${origin}">← Gallery</a>`
+  const back = `<a href="${origin}">← Galeria</a>`
   if (pair || ids.includes(i)) {
     main.className = 'viewer' + (pair ? ' pair' : '') + (phone ? ' phone' : '')
-    main.innerHTML = `<header>${back}${pair ? '' : selector(i, 0) + star(i)}<button id="device" aria-pressed="${phone}">${phone ? 'Desktop' : 'Mobile'}</button>${pair ? '' : `<a href="#compare/${compare(i)}">Compare</a>${direct(i)}`}</header>
- <section>${pair ? [+a, +b].map((j, k) => `<article><nav>${selector(j, k)}${star(j)}<a href="#${j}">Expand</a>${direct(j)}</nav>${frame(j)}</article>`).join('') : frame(i)}</section>`
+    main.innerHTML = `<header>${back}${pair ? '' : selector(i, 0) + star(i)}<button id="device" aria-pressed="${phone}">${phone ? 'Komputer' : 'Telefon'}</button>${pair ? '' : `<a href="#compare/${compare(i)}">Porównaj</a>${direct(i)}`}</header>
+ <section>${pair ? [+a, +b].map((j, k) => `<article><nav>${selector(j, k)}${star(j)}<a href="#${j}">Otwórz</a>${direct(j)}</nav>${frame(j)}</article>`).join('') : frame(i)}</section>`
     document.querySelector('#device').onclick = () => {
       phone = !phone
       main.classList.toggle('phone', phone)
       const btn = document.querySelector('#device')
-      btn.textContent = phone ? 'Desktop' : 'Mobile'
+      btn.textContent = phone ? 'Komputer' : 'Telefon'
       btn.setAttribute('aria-pressed', phone)
       resize()
     }
     resize()
   } else {
-    origin = listed ? '#saved' : '#all'
+    origin = listed
+      ? '#saved'
+      : route === 'old'
+        ? '#old'
+        : route === 'picks'
+          ? '#picks'
+          : '#all'
+    const collection = listed
+      ? saved
+      : route === 'old'
+        ? archive
+        : route === 'picks'
+          ? picks
+          : recent
+    const heading = listed
+      ? 'Wybrane'
+      : route === 'old'
+        ? 'Archiwum'
+        : route === 'picks'
+          ? 'Z pierwszej rundy'
+          : 'Życie szkoły'
     main.className = 'grid'
-    main.innerHTML = `<header><strong>Dziennik Klasowy</strong><a href="${listed ? '#all' : '#saved'}">${listed ? 'All 10' : '★ Shortlist ' + saved.length}</a><a class="dark" href="#compare/${compare()}">Compare</a></header>
- <h1>${listed ? 'Shortlist' : 'One class, ten directions.'}</h1>
- <p>${listed ? 'Compare opens the first two picks. Change either design using its menu.' : 'Open a design to explore it on desktop or mobile. Star your picks to compare them side by side.'}</p>
+    main.innerHTML = `<header><strong>Dziennik Klasowy</strong><a href="#saved">★ Wybrane (${saved.length})</a><a class="dark" href="#compare/${compare()}">Porównaj</a></header>
+ <nav class="rounds">${[
+   ['#all', 'Nowe 11–20'],
+   ['#picks', '01, 04 i 05'],
+   ['#old', 'Archiwum'],
+ ]
+   .map(
+     ([href, name]) =>
+       '<a href="' +
+       href +
+       '" class="' +
+       (origin === href ? 'dark' : '') +
+       '">' +
+       name +
+       '</a>',
+   )
+   .join('')}</nav>
+ <h1>${heading}</h1>
+ <p>${listed ? 'Porównaj dwa projekty. W każdym panelu możesz zmienić wybór.' : 'Otwórz projekt i wypróbuj go na komputerze lub telefonie. Zaznacz gwiazdką dwa projekty do porównania.'}</p>
  <section>${
-   (listed ? saved : ids)
+   collection
      .map(
        (j) => `<article>
- <a href="#${j}"><img width="1440" height="980" src="shots/${j}.jpg" alt="${directions[j - 1][1]}"><h2><small>${num(j)}</small> ${directions[j - 1][0]} ↗</h2><p>${directions[j - 1][2]}</p></a>${star(j)}</article>`,
+ <a href="#${j}"><img width="1440" height="980" src="shots/${j}.jpg" alt="${directions[j - 1][1]}"><h2><small>${num(j)}</small> ${directions[j - 1][0]} ↗</h2><p>${{ 1: 'Codzienna tablica klasy', 4: 'Rocznik z portretami', 5: 'Pamiątkowe odbitki i ręczne podpisy' }[j] || directions[j - 1][2]}</p></a>${star(j)}</article>`,
      )
      .join('') ||
-   (listed ? '<a href="#all">No picks yet. Browse all designs →</a>' : '')
+   (listed ? '<a href="#all">Wybierz projekty do porównania →</a>' : '')
  }</section>`
   }
 }

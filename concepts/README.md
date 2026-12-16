@@ -1,4 +1,4 @@
-# Dziennik Klasowy · Ten class page concepts
+# Dziennik Klasowy · School and class concepts
 
 Open [index.html](index.html) locally or run `node concepts/serve.mjs` from the repository root and visit [the gallery](http://127.0.0.1:3190/). Keep the sibling file `public/class.jpg` when copying this folder.
 
@@ -6,9 +6,21 @@ Star two designs, then choose Compare. Switch either design with its menu. Mobil
 
 The designs explore different first actions for the same fictional class. Try finding a classmate, opening an old photo or planning a reunion. All people, dates, places and conversations are illustrative. Interactions such as sending messages, adding posts and confirming attendance run in memory and reset on reload. These prototypes are isolated from the application and its database.
 
+## Druga runda · Życie szkoły
+
+Galeria otwiera projekty 11–20. Zakładka [01, 04 i 05](index.html#picks) zachowuje wcześniejsze propozycje, pozostałe są w archiwum. Można [porównać 01 z 11](index.html#compare/1/11).
+
+W 11 wybierz rok 1994/95, a potem 1996/97. W 14 otwórz skład radiowęzła i napisz do jednej osoby. W 16 przejdź do klas i zmień wychowawcę. W 19 zestaw dwa lata. Przykładowe dane nie dokumentują prawdziwej historii szkoły. Każdy podgląd ma osobny stan w pamięci, który znika po przeładowaniu. Zdjęcia wybrane z dysku pozostają w przeglądarce.
+
+Test przeglądarkowy uruchom z katalogu repozytorium poleceniem `node concepts/check.mjs` po instalacji Playwright i Chromium. Zmienna `CHROME_PATH` pozwala wskazać lokalną przeglądarkę Chrome.
+
+![Projekty 11–20](round2.jpg)
+
+## First round
+
 ![Overview of all ten directions](overview.jpg)
 
-## Design references
+## Design references for round one
 
 - [Strava](https://www.strava.com/) and [Letterboxd](https://letterboxd.com/) inspired the focus on everyday social activity in 01 and the dark viewing environment in 03.
 - [It’s Nice That](https://www.itsnicethat.com/) inspired the experiments in editorial hierarchy, headline size and bold colour in 02, 04 and 07.
@@ -23,3 +35,4 @@ The class photograph comes from the project. Other photographs are local copies 
 [lake](https://images.unsplash.com/photo-1470770841072-f978cf4d019e) · [mountain](https://images.unsplash.com/photo-1464822759023-fed622ff2c3b) · [classroom](https://images.unsplash.com/photo-1509062522246-3755977927d7) · [friends](https://images.unsplash.com/photo-1529156069898-49953e39b3ac) · [crowd](https://images.unsplash.com/photo-1528605248644-14dd04022da1) · [cafe](https://images.unsplash.com/photo-1554118811-1e0d58224f24) · [walk](https://images.unsplash.com/photo-1551632811-561732d1e306) · [forest](https://images.unsplash.com/photo-1441974231531-c6227db76b6e) · [book](https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8) · [gym](https://images.unsplash.com/photo-1546519638-68e109498ffc) · [bus](https://images.unsplash.com/photo-1544620347-c4fd4a3d5957) · [concert](https://images.unsplash.com/photo-1501386761578-eac5c94b800a) · [a](https://images.unsplash.com/photo-1580489944761-15a19d654956) · [b](https://images.unsplash.com/photo-1500648767791-00dcc994a43e) · [d](https://images.unsplash.com/photo-1506794778202-cad84cf45f1d) · [f](https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d) · [g](https://images.unsplash.com/photo-1531123897727-8f129e1688ce) · [h](https://images.unsplash.com/photo-1519085360753-af0119f7cbe7) · [i](https://images.unsplash.com/photo-1544005313-94ddf0286df2) · [j](https://images.unsplash.com/photo-1519345182560-3f2917c472ef) · [k](https://images.unsplash.com/photo-1524504388940-b1c1722653e1) · [m](https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e) · [n](https://images.unsplash.com/photo-1438761681033-6461ffad8d80) · [p](https://images.unsplash.com/photo-1531427186611-ecfd6d936c79)
 
 Fonts from [Fontsource](https://fontsource.org/) and [Phosphor icons](https://phosphoricons.com/) are bundled with their licenses under assets.
+Additional Unsplash photographs in round two include [studio](https://images.unsplash.com/photo-1478737270239-2f02b77fc618), [instruments](https://images.unsplash.com/photo-1511379938547-c1f69419868d), [mathematics](https://images.unsplash.com/photo-1509228468518-180dd4864904), [library](https://images.unsplash.com/photo-1521587760476-6c12a4b040da) and [school](https://images.unsplash.com/photo-1562774053-701939374585).

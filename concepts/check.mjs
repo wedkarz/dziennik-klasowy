@@ -1,0 +1,114 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch(
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
+)
+try {
+  const p = await browser.newPage()
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.setDefaultTimeout(2500)
+  const url = new URL('./', import.meta.url).href
+  await p.goto(url + 'index.html')
+  for (const [hash, num] of [
+    ['', 10],
+    ['#old', 7],
+    ['#picks', 3],
+  ]) {
+    await p.goto(url + 'index.html' + hash)
+    await p.waitForFunction(
+      (n) => document.querySelectorAll('article').length === n,
+      num,
+    )
+  }
+  await p.click('button[data-id="1"]')
+  await p.click('a[href="#all"]')
+  await p.click('button[data-id="11"]')
+  await p.click('header a.dark')
+  await p.waitForSelector('iframe[src="school.html?d=11"]')
+  console.log(p.url())
+  for (let d = 11; d <= 20; d++) {
+    await p.goto(url + 'school.html?d=' + d)
+    for (const width of [360, 390, 768, 920, 1024, 1280, 1440]) {
+      await p.setViewportSize({ width, height: 844 })
+      const m = await p.evaluate(() => [
+        document.body.scrollWidth,
+        [...document.images].filter((el) => !el.naturalWidth).length,
+      ])
+      assert.ok(
+        m[0] <= width && !m[1],
+        'Layout or image failure ' + d + ' at ' + width,
+      )
+    }
+    for (const v of ['1994', '1995', '1996', '1997'])
+      await p.locator('main select[data-side=year]').first().selectOption(v)
+    for (const action of [
+      'timeline',
+      'photos',
+      'classes',
+      'staff',
+      'groups',
+      'chat',
+    ]) {
+      await p.click('nav [data-a="' + action + '"]')
+      await p.click('dialog .close')
+    }
+  }
+  console.log('all views checked')
+  await p.goto(url + 'school.html?d=11')
+  const click = (a) =>
+    p
+      .locator('[data-a="' + a + '"]:visible')
+      .last()
+      .click()
+  const modal = async (text) => {
+    await p
+      .locator('dialog')
+      .getByText(text, { exact: false })
+      .first()
+      .waitFor()
+  }
+  await click('classes')
+  await p.selectOption('dialog select', '1')
+  await click('newPerson')
+  await p.fill('dialog input', 'Alicja Nowa')
+  await p.click('dialog form button')
+  await modal('Alicja Nowa')
+  await click('close')
+  await click('staff')
+  await modal('wych. IV B')
+  await click('close')
+  await click('add')
+  await p.setInputFiles('input[type=file]', 'concepts/assets/library.jpg')
+  await p.fill('[name=name]', 'Test albumu')
+  await p.fill('[name=desc]', 'Test opisu')
+  await p.click('dialog form button')
+  await modal('Test albumu')
+  await click('close')
+  await click('groups')
+  await click('newGroup')
+  await p.fill('[name=name]', 'Teatr')
+  await p.click('dialog form button')
+  await modal('Teatr')
+  await click('room:g4')
+  await p.fill('dialog form input', 'Tylko teatr')
+  await p.click('dialog form button')
+  await modal('Tylko teatr')
+  await click('close')
+  await click('room:g0')
+  if (await p.locator('dialog').getByText('Tylko teatr').count())
+    throw Error('wrong thread')
+  await click('members:0')
+  await click('person:1')
+  await click('room:u1')
+  await p.fill('dialog form input', 'Priv')
+  await p.click('dialog form button')
+  await modal('Priv')
+  await click('close')
+  await click('year:1994')
+  if (await p.getByText('Radiowęzeł').count()) throw Error('wrong year')
+  console.log('interactions passed')
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}
