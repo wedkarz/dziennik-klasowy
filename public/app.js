@@ -56,7 +56,7 @@ function header() {
   $('header').innerHTML = `<div class="wrap bar">
     <a class="brand" href="#home">${icon('book')}Dziennik Klasowy</a>
     <nav><a href="#schools">Szkoły</a><a href="#classes">Klasy</a><a href="#people">Osoby</a>
-    ${db.uid ? '<a href="#messages">Wiadomości</a><a href="#meet">Spotkania</a>' : '<a href="#how">Jak to działa?</a>'}</nav>
+    ${db.uid ? '<a href="#friends">Znajomi</a><a href="#messages">Wiadomości</a><a href="#meet">Spotkania</a>' : '<a href="#how">Jak to działa?</a>'}</nav>
     <div class="actions">${db.uid ? `<a href="#user/${db.uid}">${esc(person(db.uid).name)}</a>${button('logout', 'Wyloguj', '', 'plain')}` : button('login', 'Zaloguj się', '', 'plain') + button('register', 'Załóż konto')}</div></div>`
 }
 function search(value = '') {
@@ -123,7 +123,7 @@ function userCard(u) {
   return card(
     'user/' + u.id,
     'people',
-    esc(u.name),
+    esc(u.name) + (u.seen > Date.now() - 120000 ? ' · online' : ''),
     group
       ? school(group.school).city + ' · ' + group.name + ' · ' + group.end
       : '',
@@ -196,13 +196,86 @@ function album(list, kind, id, allow = true) {
     )
   )
 }
+function relationship(id) {
+  const rel = db.relations.find((r) => r.id === id)
+  const act = (op, label) => form('relate', label, { target: id, op })
+  if (rel?.status === 'blocked') return act('unblock', 'Odblokuj')
+  return (
+    (!rel
+      ? act('request', 'Zaproś do znajomych')
+      : rel.status === 'incoming'
+        ? act('accept', 'Przyjmij') + act('remove', 'Odrzuć')
+        : act(
+            'remove',
+            rel.status === 'pending'
+              ? 'Cofnij zaproszenie'
+              : 'Usuń ze znajomych',
+          )) + act('block', 'Zablokuj')
+  )
+}
+function friendsPage() {
+  const groups = {
+    incoming: 'Zaproszenia',
+    friend: 'Znajomi',
+    pending: 'Wysłane zaproszenia',
+    blocked: 'Zablokowani',
+  }
+  return (
+    Object.entries(groups)
+      .map(([key, titleText]) => {
+        const cards = db.relations
+          .filter((r) => r.status === key)
+          .map(
+            (r) =>
+              '<div class="card">' +
+              (person(r.id)
+                ? '<a href="#user/' +
+                  r.id +
+                  '">' +
+                  esc(person(r.id).name) +
+                  '</a>'
+                : esc(r.name)) +
+              '<br>' +
+              relationship(r.id) +
+              '</div>',
+          )
+        return cards.length || key === 'friend'
+          ? title(titleText) + grid(cards, 'Znajdź znajomych w swojej klasie.')
+          : ''
+      })
+      .join('') +
+    title('Możesz ich znać') +
+    grid(
+      db.users
+        .filter(
+          (u) =>
+            u.id !== db.uid &&
+            !db.relations.some((r) => r.id === u.id) &&
+            db.members.some((m) => m.uid === u.id && joined(m.cid)),
+        )
+        .map(userCard),
+    )
+  )
+}
+
 function profile(u) {
   const own = u.id === db.uid
   return (
     title(
-      esc(u.name),
+      esc(u.name) + (u.seen > Date.now() - 120000 ? ' · online' : ''),
       own ? '' : `<a class="btn" href="#dm/${u.id}">Napisz wiadomość</a>`,
     ) +
+    (own
+      ? ''
+      : relationship(u.id) +
+        (db.mutual.length
+          ? title('Wspólni znajomi') +
+            grid(
+              db.users
+                .filter((x) => db.mutual.some((m) => m.id === x.id))
+                .map(userCard),
+            )
+          : '')) +
     (own
       ? button('edit', 'Edytuj profil', u.id) +
         button('erase', 'Usuń konto', u.id, 'link')
@@ -398,6 +471,7 @@ async function render() {
     else if (page === 'school' && school(id)) body = details(school(id))
     else if (page === 'class' && group) body = classroom(group)
     else if (!db.uid) body = gate()
+    else if (page === 'friends') body = friendsPage()
     else if (page === 'invite')
       body =
         title('Zaproszenie do klasy') +
@@ -636,7 +710,7 @@ function editor(action, id) {
         select(
           'privacy',
           'Widoczność profilu',
-          { members: 'Zalogowani', private: 'Tylko ja' },
+          { members: 'Zalogowani', friends: 'Znajomi', private: 'Tylko ja' },
           me.privacy,
         ),
     ],

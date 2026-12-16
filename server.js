@@ -1,4 +1,4 @@
-import { community } from './lib/community.js'
+import { community, relate } from './lib/community.js'
 import { member, state, photoAccess, blocked } from './lib/state.js'
 import { account, limit } from './lib/account.js'
 import { migrate } from './lib/migrate.js'
@@ -149,6 +149,8 @@ async function api(action, b, token, res) {
     run('DELETE FROM sessions WHERE token=?', token)
     return {}
   }
+  if (action === 'relate')
+    return transaction(() => relate({ uid, b, number, check }))
   const ctx = { action, b, uid, school, cid, recipient, field, number, check }
   if (
     [
@@ -194,7 +196,9 @@ async function api(action, b, token, res) {
     check(Boolean(cid) !== Boolean(recipient))
     if (recipient)
       check(
-        uid !== recipient && one('SELECT id FROM users WHERE id=?', recipient),
+        uid !== recipient &&
+          !blocked(uid, recipient) &&
+          one('SELECT id FROM users WHERE active=1 AND id=?', recipient),
       )
     if (action === 'send')
       run(

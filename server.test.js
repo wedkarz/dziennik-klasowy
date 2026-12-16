@@ -141,3 +141,27 @@ test('Zatwierdzanie, zmiana trybu i jednorazowe zaproszenie', async () => {
   await guest('redeem', { code })
   await guest('redeem', { code }, 400)
 })
+test('Zaproszenie, prywatność dla znajomych i blokowanie', async () => {
+  const a = browser(),
+    b = browser()
+  const auth = { password: 'test-password', name: 'Test' }
+  const { id: first } = await a('register', { ...auth, email: 'a@example.org' })
+  const { id: second } = await b('register', {
+    ...auth,
+    email: 'b@example.org',
+  })
+  await a('relate', { target: second, op: 'request' })
+  await b('relate', { target: first, op: 'accept' })
+  await a('edit', {
+    name: 'Kasia',
+    former: 'Nowak',
+    city: 'Łódź',
+    privacy: 'friends',
+  })
+  assert.deepEqual((await b('state', { q: 'nowak lodz' })).results.users, [
+    first,
+  ])
+  await b('relate', { target: first, op: 'block' })
+  await a('send', { recipient: second, body: 'test', after: 0 }, 400)
+  assert.deepEqual((await b('state', { q: 'nowak lodz' })).results.users, [])
+})
