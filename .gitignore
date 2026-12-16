@@ -1,3 +1,9 @@
 *.sqlite*
 .DS_Store
 node_modules/
+.env*
+*.bundle
+backups/
+*.csv
+*.xlsx
+outbox/

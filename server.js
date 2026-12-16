@@ -1,14 +1,10 @@
-import { DatabaseSync } from 'node:sqlite'
+import { db, run, one, all } from './lib/db.js'
 import { createServer } from 'node:http'
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { readFileSync, realpathSync } from 'node:fs'
 
 const hash = promisify(scrypt)
-const db = new DatabaseSync(process.env.DK_DB || 'dziennik.sqlite')
-const run = (sql, ...args) => db.prepare(sql).run(...args)
-const all = (sql, ...args) => db.prepare(sql).all(...args)
-const one = (sql, ...args) => db.prepare(sql).get(...args)
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,salt TEXT,password BLOB);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
@@ -151,7 +147,9 @@ async function api(action, b, token, res) {
       'dk=' +
         key +
         '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' +
-        (process.env.SECURE_COOKIE ? '; Secure' : ''),
+        (process.env.SECURE_COOKIE || process.env.NODE_ENV === 'production'
+          ? '; Secure'
+          : ''),
     )
     return { id }
   }
@@ -316,6 +314,10 @@ export async function handle(req, res) {
   )
   res.setHeader('Cache-Control', 'no-store')
   try {
+    if (req.url === '/health') {
+      one('SELECT 1')
+      return res.end('ok')
+    }
     if (Object.hasOwn(files, req.url)) {
       const [file, type] = files[req.url]
       res.setHeader('Content-Type', type)

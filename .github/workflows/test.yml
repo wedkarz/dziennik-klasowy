@@ -1,0 +1,21 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: docker compose --profile https config -q
+      - run: docker compose -p dk-test up -d --wait --build app
+      - run: curl -fsS http://localhost:3000/health
+      - run: docker compose -p dk-test down -v
+        if: always()
