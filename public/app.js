@@ -52,11 +52,51 @@ async function api(action, data = {}) {
   if (!response.ok) throw Error(result.error)
   return result
 }
+function activity() {
+  const count = db.notices.filter((n) => !n.seen).length
+  const entries = db.notices
+    .slice(0, 30)
+    .map(
+      (n) =>
+        '<a class="entry" href="#' +
+        esc(n.path) +
+        '">' +
+        (!n.seen ? '● ' : '') +
+        esc(n.body) +
+        ' · ' +
+        esc(person(n.actor)?.name || 'Dziennik') +
+        '<small>' +
+        date(n.created) +
+        '</small></a>',
+    )
+    .join('')
+  const unread = db.unread
+    .map(
+      (r) =>
+        '<a class="entry" href="#' +
+        esc(r.room) +
+        '">Nowe wiadomości (' +
+        r.total +
+        ') · ' +
+        esc(
+          r.room.startsWith('dm/')
+            ? person(Number(r.room.split('/')[1]))?.name || 'Rozmowa'
+            : 'Czat klasy',
+        ) +
+        '</a>',
+    )
+    .join('')
+  return (
+    title('Aktualności', count ? form('mark', 'Oznacz jako przeczytane') : '') +
+    (unread + entries ||
+      '<p>Dołącz do klasy, aby śledzić nowe zdjęcia i dyskusje.</p>')
+  )
+}
 function header() {
   $('header').innerHTML = `<div class="wrap bar">
     <a class="brand" href="#home">${icon('book')}Dziennik Klasowy</a>
     <nav><a href="#schools">Szkoły</a><a href="#classes">Klasy</a><a href="#people">Osoby</a>
-    ${db.uid ? '<a href="#friends">Znajomi</a><a href="#messages">Wiadomości</a><a href="#meet">Spotkania</a>' : '<a href="#how">Jak to działa?</a>'}</nav>
+    ${db.uid ? `<a href="#friends">Znajomi</a><a href="#messages">Wiadomości (${db.unread.reduce((sum, r) => sum + r.total, 0)})</a><a href="#meet">Spotkania</a><a href="#home">Aktualności (${db.notices.filter((n) => !n.seen).length})</a>` : '<a href="#how">Jak to działa?</a>'}</nav>
     <div class="actions">${db.uid ? `<a href="#user/${db.uid}">${esc(person(db.uid).name)}</a>${button('logout', 'Wyloguj', '', 'plain')}` : button('login', 'Zaloguj się', '', 'plain') + button('register', 'Załóż konto')}</div></div>`
 }
 function search(value = '') {
@@ -689,7 +729,7 @@ async function render() {
       main.innerHTML =
         (db.uid && page !== 'how' ? '' : home()) +
         (db.uid
-          ? `<section class="wrap page">${title('Moje klasy', '<a href="#schools">Znajdź szkołę →</a>') + grid(mine.map(classCard)) + title('Moje szkoły') + grid(db.schools.filter((s) => db.alumni.some((a) => a.uid === db.uid && a.school === s.id)).map(schoolCard))}</section>`
+          ? `<section class="wrap page">${activity() + title('Moje klasy', '<a href="#schools">Znajdź szkołę →</a>') + grid(mine.map(classCard)) + title('Moje szkoły') + grid(db.schools.filter((s) => db.alumni.some((a) => a.uid === db.uid && a.school === s.id)).map(schoolCard))}</section>`
           : '')
       if (page === 'how') $('#how').scrollIntoView()
       return
@@ -730,7 +770,13 @@ async function render() {
         title('Prywatne rozmowy', '<a href="#people">Nowa rozmowa →</a>') +
         grid(
           db.contacts.map((u) =>
-            card('dm/' + u.id, 'chat', esc(person(u.id)?.name), ''),
+            card(
+              'dm/' + u.id,
+              'chat',
+              esc(person(u.id)?.name),
+              'Nieprzeczytane · ' +
+                (db.unread.find((r) => r.room === 'dm/' + u.id)?.total || 0),
+            ),
           ),
           'Wybierz osobę, żeby rozpocząć rozmowę.',
         ) +

@@ -630,3 +630,18 @@ textarea {
   font: inherit;
   border: 1px solid var(--line);
 }
+a.entry {
+  display: block;
+}
+a.entry small {
+  margin-top: 0;
+}
+.bar {
+  flex-wrap: wrap;
+  padding: 16px 0;
+}
+.bar nav {
+  gap: 16px;
+  order: 3;
+  flex-basis: 100%;
+}

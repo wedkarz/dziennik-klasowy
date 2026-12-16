@@ -1,3 +1,4 @@
+import { mark } from './lib/activity.js'
 import { post } from './lib/discussion.js'
 import { media, imageData } from './lib/media.js'
 import { community, relate } from './lib/community.js'
@@ -143,6 +144,7 @@ async function api(action, b, token, res) {
     return photo.data
   }
   check(uid, 'Zaloguj się.', 401)
+  if (action === 'mark') return mark(uid)
   const school = b.school ? number('school') : null
   const cid = b.cid ? number('cid') : null
   const recipient = b.recipient ? number('recipient') : null
