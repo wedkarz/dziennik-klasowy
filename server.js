@@ -148,7 +148,10 @@ async function api(action, b, token, res) {
   }
   if (action === 'attachment') return attachment(uid, number('id'), check)
   if (action === 'photo') {
-    const photo = one('SELECT * FROM photos WHERE id=?', number('id'))
+    const photo = one(
+      'SELECT id,uid,cid,school,album FROM photos WHERE id=?',
+      number('id'),
+    )
     check(
       photoAccess(uid, photo) ||
         (photo &&
@@ -160,7 +163,7 @@ async function api(action, b, token, res) {
       'Brak dostępu.',
       403,
     )
-    return photo.data
+    return one('SELECT data FROM photos WHERE id=?', photo.id).data
   }
   check(uid, 'Zaloguj się.', 401)
   if (action === 'mark') return mark(uid)
@@ -196,7 +199,7 @@ async function api(action, b, token, res) {
     return transaction(() => community(ctx))
   if (['post', 'deletePost'].includes(action))
     return transaction(() => post(ctx))
-  if (['queue', 'report', 'review'].includes(action))
+  if (['queue', 'report', 'review', 'restoreUser'].includes(action))
     return transaction(() => moderate(ctx))
   if (cid) check(member(uid, cid), 'Dołącz do klasy.', 403)
   if (
@@ -248,11 +251,19 @@ export async function handle(req, res) {
         'Brak strony.',
         404,
       )
+      check(
+        !['/api/photo', '/api/attachment'].includes(req.url),
+        'Brak strony.',
+        404,
+      )
+      const maxBody = ['/api/upload', '/api/send'].includes(req.url)
+        ? 6100000
+        : 65536
       const chunks = []
       let size = 0
       for await (const chunk of req) {
         size += chunk.length
-        check(size < 6100000, 'Zdjęcie jest za duże.')
+        check(size < maxBody, 'Przekroczono limit rozmiaru.', 413)
         chunks.push(chunk)
       }
       try {
@@ -293,7 +304,11 @@ if (
   realpathSync(process.argv[1]) === realpathSync(new URL(import.meta.url))
 ) {
   const port = Number(process.env.PORT || 3000)
-  createServer(handle).listen(port, process.env.HOST || '127.0.0.1', () =>
+  const server = createServer(handle)
+  server.requestTimeout = 30000
+  for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, () => server.close(() => db.close()))
+  server.listen(port, process.env.HOST || '127.0.0.1', () =>
     console.log('Dziennik Klasowy • port ' + port),
   )
 }

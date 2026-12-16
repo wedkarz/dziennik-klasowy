@@ -189,6 +189,15 @@ async function moderation() {
   }
   return (
     title('Moderacja') +
+    panel(
+      'Przywróć zawieszone konto',
+      form(
+        'restoreUser',
+        'Przywróć',
+        {},
+        input('target', 'Numer konta', 'number'),
+      ),
+    ) +
     rows
       .map((r) => {
         const decision = (key) =>
