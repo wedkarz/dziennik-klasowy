@@ -13,8 +13,8 @@ const put =
   db.prepare(`INSERT INTO schools(rspo,name,city,address,kind,region,site,email,phone,closed)
  VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(rspo) DO UPDATE SET
  name=excluded.name,city=excluded.city,address=excluded.address,kind=excluded.kind,region=excluded.region,
- site=coalesce(nullif(excluded.site,''),schools.site),email=coalesce(nullif(excluded.email,''),schools.email),
- phone=coalesce(nullif(excluded.phone,''),schools.phone),closed=excluded.closed,
+ site=coalesce(nullif(schools.site,''),excluded.site),email=coalesce(nullif(schools.email,''),excluded.email),
+ phone=coalesce(nullif(schools.phone,''),excluded.phone),closed=coalesce(?,schools.closed),
  aliases=CASE WHEN schools.name<>excluded.name THEN trim(schools.aliases||' '||schools.name) ELSE schools.aliases END`)
 db.exec('BEGIN IMMEDIATE')
 try {
@@ -50,6 +50,7 @@ try {
       s.email || '',
       s.phone || '',
       Number(s.closed === '1'),
+      s.closed === '0' || s.closed === '1' ? Number(s.closed) : null,
     ]
     try {
       put.run(...values)

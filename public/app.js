@@ -1195,8 +1195,31 @@ function schoolTools(s) {
   return (
     (db.admin || s.owner === db.uid
       ? panel(
-          'Historia szkoły',
-          form('history', 'Zapisz', { school }, historyFields(s)),
+          'Dane kontaktowe i historia szkoły',
+          form(
+            'history',
+            'Zapisz',
+            { school },
+            historyFields(s) +
+              input(
+                'site',
+                'Strona WWW',
+                'url',
+                'value="' + esc(s.site) + '"',
+              ) +
+              input(
+                'phone',
+                'Telefon szkoły',
+                'tel',
+                'value="' + esc(s.phone) + '"',
+              ) +
+              input(
+                'email',
+                'E-mail szkoły',
+                'email',
+                'value="' + esc(s.email) + '"',
+              ),
+          ),
         )
       : '') +
     (enrolled

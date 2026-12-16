@@ -27,6 +27,8 @@ Utwórz konto i wyszukaj szkołę. Dodaj klasę z poziomu szkoły. Domyślna opc
 
 Źródłem jest wykaz szkół i placówek oświatowych MEN według stanu SIO na 30.09.2025. Skrypt pobiera wydanie XLSX, weryfikuje sumę SHA-256 i wybiera pola identyfikacyjne, typ, lokalizację i stronę WWW. Import obejmuje także placówki inne niż szkoły. Podczas odbioru przetworzono 55 741 rekordów. [Zbiór danych i zasób 1254769](https://dane.gov.pl/pl/dataset/839/resource/1254769)
 
+Dodatkowe telefony i adresy e-mail placówek pochodzą z wykazu MEN z 25.11.2025. Skrypt łączy wyłącznie pola kontaktowe po numerze RSPO. Import uzupełnia puste dane kontaktowe. Administrator może skorygować wpis w widoku szkoły. [Dane kontaktowe w zasobie 1296333](https://dane.gov.pl/pl/dataset/1963/resource/1296333)
+
 Skrypt wymaga curl i Pythona 3. Uruchom jeden wariant odpowiadający wybranej bazie.
 
 ```sh
