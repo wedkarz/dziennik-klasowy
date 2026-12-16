@@ -6,7 +6,7 @@ import { post } from './lib/discussion.js'
 import { media, imageData } from './lib/media.js'
 import { community, relate } from './lib/community.js'
 import { member, state, photoAccess, blocked } from './lib/state.js'
-import { account, limit } from './lib/account.js'
+import { account, limit, verifyEmail } from './lib/account.js'
 import { migrate } from './lib/migrate.js'
 import { db, run, one, all } from './lib/db.js'
 import { createServer } from 'node:http'
@@ -104,6 +104,11 @@ async function api(action, b, token, res) {
         b.password.length <= 256,
       'Hasło musi mieć od 8 do 256 znaków.',
     )
+    if (action === 'register') {
+      field('name', 80)
+      if (!(await verifyEmail(email, b.code, check)))
+        return { verification: true }
+    }
     const user = one('SELECT * FROM users WHERE email=?', email)
     const salt = user?.salt || randomBytes(16).toString('hex')
     const password = await hash(b.password, salt, 64)
@@ -223,7 +228,7 @@ export async function handle(req, res) {
   try {
     limit(req, check)
     if (req.url === '/health') {
-      one('SELECT 1')
+      one('SELECT id FROM users LIMIT 1')
       return res.end('ok')
     }
     if (Object.hasOwn(files, req.url)) {
@@ -268,7 +273,8 @@ export async function handle(req, res) {
   } catch (error) {
     const duplicate = error.message.includes('UNIQUE constraint')
     res.statusCode = duplicate ? 409 : error.status || 500
-    if (res.statusCode === 500) console.error(error)
+    if (res.statusCode === 500)
+      console.error('Błąd serwera', error.code || error.name)
     res.end(
       JSON.stringify({
         error: duplicate

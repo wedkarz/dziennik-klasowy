@@ -1,7 +1,7 @@
 FROM public.ecr.aws/docker/library/node:24-bookworm-slim
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --omit=dev && mkdir /data && chown node:node /data
+RUN npm ci --omit=dev && mkdir /data /backups && chown node:node /data /backups
 COPY server.js ./
 COPY public public
 COPY lib lib

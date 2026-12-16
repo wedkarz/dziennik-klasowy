@@ -15,9 +15,26 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
     ports:
       - "127.0.0.1:${LOCAL_PORT:-3000}:3000"
+  snapshots:
+    build: .
+    profiles: [https, backup]
+    command: ["node", "ops/snapshot.js"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: [database:/data:ro, backups:/backups]
+    healthcheck:
+      test: ["CMD", "node", "ops/snapshot.js", "--check"]
+      interval: 1m
+      start_period: 30s
+    depends_on:
+      app:
+        condition: service_healthy
   proxy:
     profiles: [https]
-    image: caddy:2-alpine
+    image: public.ecr.aws/docker/library/caddy:2-alpine
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
@@ -30,4 +47,5 @@ services:
         condition: service_healthy
 volumes:
   database:
+  backups:
   certificates:

@@ -1459,6 +1459,22 @@ document.onsubmit = async (e) => {
     if (['event', 'teacher'].includes(action)) data.cid = id
     if (action === 'reset') data.code = location.hash.split('/')[1]
     const result = await api(action, data)
+    if (result.verification) {
+      if (!form.elements.code)
+        submit.insertAdjacentHTML(
+          'beforebegin',
+          input(
+            'code',
+            'Kod z wiadomości e-mail',
+            'text',
+            'autocomplete="one-time-code" inputmode="numeric"',
+          ),
+        )
+      form.elements.code.focus()
+      form.querySelector('[role=status]').textContent =
+        'Wpisz kod wysłany na Twój adres e-mail. Aby wysłać ponownie, zostaw pole puste.'
+      return
+    }
     if (result.invite) {
       modal(
         '<h2>Zaproszenie</h2><p>Jednorazowy link jest ważny 7 dni.</p><input readonly value="' +
