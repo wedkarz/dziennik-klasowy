@@ -1,0 +1,95 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Readable } from 'node:stream'
+import { readFileSync } from 'node:fs'
+process.env.DK_DB = ':memory:'
+const { handle } = await import('./server.js')
+
+function browser() {
+  let cookie = ''
+  return async (action, data = {}, expected = 200) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(data))])
+    req.url = action.startsWith('/') ? action : '/api/' + action
+    req.method = action.startsWith('/') ? 'GET' : 'POST'
+    req.headers = { 'content-type': 'application/json', cookie }
+    let body
+    const res = {
+      statusCode: 200,
+      setHeader(key, value) {
+        if (key === 'Set-Cookie') cookie = value.split(';')[0]
+      },
+      end(value) {
+        body = value
+      },
+    }
+    await handle(req, res)
+    assert.equal(
+      res.statusCode,
+      expected,
+      action + ' ' + String(body).slice(0, 100),
+    )
+    return Buffer.isBuffer(body) || body instanceof Uint8Array
+      ? body
+      : JSON.parse(body)
+  }
+}
+test('Rozmowy, spotkania i zdjęcia trzech użytkowników', async () => {
+  const anna = browser(),
+    jan = browser(),
+    ola = browser()
+  const account = (name) => ({
+    name,
+    email: name + '@example.com',
+    password: 'test-password',
+  })
+  for (const [client, name] of [
+    [anna, 'Anna'],
+    [jan, 'Jan'],
+    [ola, 'Ola'],
+  ])
+    await client('register', account(name))
+  const { id: school } = await anna('school', {
+    name: 'SP 1',
+    city: 'Gdynia',
+    address: 'Morska 1',
+  })
+  const { id: cid } = await anna('class', {
+    school,
+    name: '6B',
+    start: 1992,
+    end: 1998,
+  })
+  await jan('join', { cid })
+  await anna('teacher', { cid, name: 'Ala K.', subject: 'Fizyka' })
+  await anna('send', { cid, body: 'Hej', after: 0 })
+  assert.equal((await jan('chat', { cid, after: 0 }))[0].body, 'Hej')
+  await ola('chat', { cid, after: 0 }, 403)
+  await jan('send', { recipient: 1, body: 'Prywatna', after: 0 })
+  assert.equal(
+    (await anna('chat', { recipient: 2, after: 0 }))[0].body,
+    'Prywatna',
+  )
+  assert.deepEqual(await ola('chat', { recipient: 2, after: 0 }), [])
+  await anna('event', {
+    cid,
+    title: 'Zjazd',
+    place: 'Rynek',
+    date: new Date(Date.now() + 86400000).toISOString(),
+  })
+  await jan('rsvp', { cid, event: 1, yes: true })
+  const data = readFileSync('public/class.jpg').toString('base64')
+  for (const scope of [{ cid }, { school }, {}])
+    await anna('upload', { ...scope, title: 'Zdjęcie', year: 1998, data })
+  const state = await jan('state')
+  assert.equal(state.attending.length, 2)
+  assert.equal(state.teachers.length, 1)
+  assert.equal(state.photos.length, 3)
+  assert.equal((await ola('state')).events.length, 0)
+  assert.equal(Buffer.from(await jan('/photo/1')).toString('base64'), data)
+  await ola('/photo/1', {}, 403)
+  await jan('logout')
+  await jan('/photo/3', {}, 403)
+  assert.equal((await jan('state')).photos.length, 1)
+  await jan('login', account('Jan'))
+  assert.equal((await jan('state')).uid, 2)
+})

@@ -1,0 +1,550 @@
+const $ = (selector) => document.querySelector(selector)
+const main = $('main'),
+  dialog = $('dialog')
+let db, timer, toastTimer
+const esc = (value) =>
+  String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('>', '&gt;')
+const shapes = {
+  book: 'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20 M5 9L9 10 M15 10L19 9',
+  school:
+    'M2 21H22 M4 21V10L12 5L20 10V21 M12 5V1L17 2L12 3 M10 21V16H14V21 M7 12V14 M17 12V14 M12 10V11',
+  people:
+    'M15 21V19Q15 15 8.5 15T2 19V21 M12 8A3.5 3.5 0 1 1 5 8A3.5 3.5 0 1 1 12 8 M16 5Q22 8 16 11 M17 15Q22 16 22 21',
+  chat: 'M3 4H21V17H10L4 21V17H3Z M7 9H17 M7 12H13',
+  search: 'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10 M15 15L21 21',
+  arrow: 'M4 12H20 M14 6L20 12L14 18',
+  photo: 'M2 6H7L9 3H15L17 6H22V20H2Z M16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
+  pin: 'M12 22Q-3 7 12 2Q27 7 12 22 M14 10A2 2 0 1 1 10 10A2 2 0 1 1 14 10',
+  calendar: 'M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7 M8 15L11 18L16 13',
+}
+const icon = (k) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${shapes[k]}"/></svg>`
+const button = (action, label, id = '', cls = '') =>
+  `<button class="${cls}" data-action="${action}" data-id="${id}">${label}</button>`
+const school = (id) => db.schools.find((s) => s.id === id)
+const person = (id) => db.users.find((u) => u.id === id)
+const joined = (cid, uid = db.uid) =>
+  db.members.some((m) => m.cid === cid && m.uid === uid)
+const className = (c) => `Klasa ${esc(c.name)} · ${c.start}–${c.end}`
+const date = (value) =>
+  new Date(value).toLocaleString('pl-PL', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+function notify(message) {
+  const alert = $('[role=alert]')
+  alert.textContent = message
+  alert.hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (alert.hidden = true), 4500)
+}
+async function api(action, data = {}) {
+  const response = await fetch('/api/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  const result = await response.json()
+  if (!response.ok) throw Error(result.error)
+  return result
+}
+function header() {
+  $('header').innerHTML = `<div class="wrap bar">
+    <a class="brand" href="#home">${icon('book')}Dziennik Klasowy</a>
+    <nav><a href="#schools">Szkoły</a><a href="#classes">Klasy</a><a href="#people">Osoby</a>
+    ${db.uid ? '<a href="#messages">Wiadomości</a><a href="#meet">Spotkania</a>' : '<a href="#how">Jak to działa?</a>'}</nav>
+    <div class="actions">${db.uid ? `<a href="#user/${db.uid}">${esc(person(db.uid).name)}</a>${button('logout', 'Wyloguj', '', 'plain')}` : button('login', 'Zaloguj się', '', 'plain') + button('register', 'Załóż konto')}</div></div>`
+}
+function search(value = '') {
+  return `<form class="search" data-form="search">${icon('search')}<input name="query" aria-label="Szukaj" placeholder="Nazwa szkoły, miasto lub nazwisko" value="${esc(value)}"><button>Szukaj ${icon('arrow')}</button></form>`
+}
+function home() {
+  return `<section class="paper"><div class="wrap hero">
+    <div><h1>Odnajdź swoją<br><em>szkolną paczkę</em></h1>
+    <p>Znajdź swoją szkołę i klasę, wróć do wspólnych wspomnień i umów się na spotkanie po latach.</p>
+    ${search()}<small>Nie widzisz swojej szkoły? ${button('school', 'Dodaj szkołę', '', 'link')}</small></div>
+    <figure><img src="/class.jpg" alt="Ilustracyjne zdjęcie klasy przed szkołą"><figcaption>Klasa IV B, 1998 r. <span>♡</span></figcaption></figure>
+  </div></section>
+  <section class="wrap how" id="how"><h2>Jak to działa?</h2><div class="steps">
+  ${[
+    [
+      'school',
+      'Znajdź swoją szkołę',
+      'Wyszukaj szkołę i dołącz do klasy ze swojego rocznika.',
+      'schools',
+    ],
+    [
+      'people',
+      'Odnajdź znajomych',
+      'Zobacz, kto już tu jest. Napisz do koleżanek i kolegów.',
+      'people',
+    ],
+    [
+      'calendar',
+      'Spotkajcie się po latach',
+      'Ustalcie termin na klasowym czacie i zorganizujcie spotkanie.',
+      'meet',
+    ],
+  ]
+    .map(
+      ([key, title, desc, path]) =>
+        `<a href="#${path}"><i>${icon(key)}</i><div><h3>${title}</h3><p>${desc}</p></div></a>`,
+    )
+    .join('')}
+  </div></section>`
+}
+const title = (name, action = '') =>
+  `<div class="row"><h2>${name}</h2>${action}</div>`
+const grid = (items, empty = 'Brak wyników.') =>
+  items.length ? `<div class="grid">${items.join('')}</div>` : `<p>${empty}</p>`
+const card = (url, key, name, desc, photo) =>
+  `<a class="card" href="#${url}">${photo ? `<img src="/photo/${photo.id}" alt="">` : icon(key)}<h3>${name}</h3>${esc(desc)}</a>`
+const schoolCard = (s) =>
+  card(
+    'school/' + s.id,
+    'school',
+    esc(s.name),
+    s.city + ' · ' + s.address,
+    db.photos.find((p) => p.school === s.id),
+  )
+const classCard = (c) =>
+  card(
+    'class/' + c.id,
+    'book',
+    className(c),
+    school(c.school).name + ' · ' + school(c.school).city,
+  )
+function userCard(u) {
+  const group = db.classes.find((c) => joined(c.id, u.id))
+  return card(
+    'user/' + u.id,
+    'people',
+    esc(u.name),
+    group
+      ? school(group.school).city + ' · ' + group.name + ' · ' + group.end
+      : '',
+    db.photos.find((p) => !p.cid && !p.school && p.uid === u.id),
+  )
+}
+const gate = () =>
+  `<p>Zaloguj się, żeby zobaczyć osoby i skontaktować się z nimi.</p>${button('login', 'Zaloguj się')}`
+function directory(page, q) {
+  const norm = (s) =>
+    s
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replaceAll('ł', 'l')
+  const words = norm(q).split(/\s+/)
+  const match = (...args) =>
+    words.every((w) => norm(args.join(' ')).includes(w))
+  const schools = db.schools.filter((s) => match(s.name, s.city, s.address))
+  const classes = db.classes.filter((c) =>
+    match(c.name, c.start, c.end, school(c.school).name, school(c.school).city),
+  )
+  const users = db.users.filter((u) => match(u.name))
+  const teachers = db.teachers.filter((t) => match(t.name, t.subject))
+  const sections = {
+    schools:
+      title('Szkoły', button('school', '+ Dodaj szkołę')) +
+      grid(schools.map(schoolCard)),
+    classes:
+      (page === 'classes' && db.uid && classes.some((c) => joined(c.id))
+        ? title('Moje klasy') +
+          grid(classes.filter((c) => joined(c.id)).map(classCard))
+        : '') +
+      title('Klasy', button('class', '+ Dodaj klasę')) +
+      grid(classes.map(classCard)),
+    people:
+      title('Osoby') +
+      (db.uid
+        ? grid(users.map(userCard)) +
+          (teachers.length
+            ? title('Nauczyciele') +
+              grid(
+                teachers.map((t) =>
+                  card(
+                    'class/' + t.cid,
+                    'book',
+                    esc(t.name),
+                    t.subject +
+                      ' · ' +
+                      db.classes.find((c) => c.id === t.cid).name,
+                  ),
+                ),
+              )
+            : '')
+        : gate()),
+  }
+  return search(q) + (sections[page] || Object.values(sections).join(''))
+}
+function album(list, kind, id, allow = true) {
+  return (
+    title('Zdjęcia', allow ? button(kind, '+ Dodaj zdjęcie', id) : '') +
+    grid(
+      list.map(
+        (p) =>
+          `<article><button class="preview" data-action="preview" data-id="${p.id}"><img src="/photo/${p.id}" alt="${esc(p.title)}"></button><h3>${esc(p.title)} · ${p.year}</h3>${p.uid === db.uid ? button('remove', 'Usuń', p.id, 'link') : ''}</article>`,
+      ),
+      'Jeszcze nie ma zdjęć.',
+    )
+  )
+}
+function profile(u) {
+  const own = u.id === db.uid
+  return (
+    title(
+      esc(u.name),
+      own ? '' : `<a class="btn" href="#dm/${u.id}">Napisz wiadomość</a>`,
+    ) +
+    title('Klasy', own ? '<a href="#classes">Znajdź klasę →</a>' : '') +
+    grid(db.classes.filter((c) => joined(c.id, u.id)).map(classCard)) +
+    album(
+      db.photos.filter((p) => p.uid === u.id && !p.cid && !p.school),
+      'personal',
+      u.id,
+      own,
+    )
+  )
+}
+function details(s) {
+  return (
+    title(esc(s.name)) +
+    `<p>${icon('pin')} ${esc(s.city)}, ${esc(s.address)}</p><p>${esc(s.phone)} &nbsp; ${esc(s.email)} &nbsp; ${s.site ? `<a class="link" href="${esc(s.site)}">Strona szkoły ↗</a>` : ''}</p>` +
+    title('Klasy', button('class', '+ Dodaj klasę', s.id)) +
+    grid(
+      db.classes.filter((c) => c.school === s.id).map(classCard),
+      'Załóż pierwszą klasę w tej szkole.',
+    ) +
+    album(
+      db.photos.filter((p) => p.school === s.id),
+      'building',
+      s.id,
+    )
+  )
+}
+function meetings(cid) {
+  return (
+    title(
+      'Spotkania',
+      cid
+        ? button('event', '+ Zaplanuj spotkanie', cid)
+        : '<a href="#classes">Wybierz klasę →</a>',
+    ) +
+    grid(
+      db.events
+        .filter((e) => !cid || e.cid === cid)
+        .map((e) => {
+          const ids = db.attending
+            .filter((a) => a.event === e.id)
+            .map((a) => a.uid)
+          return `<article class="card"><a href="#class/${e.cid}">${className(db.classes.find((c) => c.id === e.cid))}</a><h3>${esc(e.title)}</h3>${date(e.date)}<p>${esc(e.place)}</p><p>Uczestnicy (${ids.length}) · ${ids.map((id) => esc(person(id).name)).join(', ')}</p>${Date.parse(e.date) > Date.now() ? button('rsvp', ids.includes(db.uid) ? 'Rezygnuję' : 'Będę', e.id) : 'Spotkanie zakończone'}</article>`
+        }),
+      'Brak spotkań. Zaplanuj spotkanie na stronie swojej klasy.',
+    )
+  )
+}
+function classroom(c) {
+  let html =
+    `<a href="#school/${c.school}">${esc(school(c.school).name)} →</a>` +
+    title(
+      className(c),
+      joined(c.id)
+        ? `<a class="btn" href="#chat/${c.id}">Czat klasowy</a>`
+        : button('join', 'Dołącz do klasy', c.id),
+    )
+  if (!joined(c.id)) return html
+  return (
+    html +
+    title('Osoby w klasie') +
+    grid(db.users.filter((u) => joined(c.id, u.id)).map(userCard)) +
+    title('Nauczyciele', button('teacher', '+ Dodaj nauczyciela', c.id)) +
+    grid(
+      db.teachers
+        .filter((t) => t.cid === c.id)
+        .map(
+          (t) =>
+            `<article class="card"><h3>${esc(t.name)}</h3>${esc(t.subject)}</article>`,
+        ),
+      'Dodaj pierwszego nauczyciela.',
+    ) +
+    meetings(c.id) +
+    album(
+      db.photos.filter((p) => p.cid === c.id),
+      'group',
+      c.id,
+    )
+  )
+}
+let version = 0
+function chat(target, name, url) {
+  main.innerHTML = `<section class="wrap page"><a href="#${url}">← Wróć</a>${title(name)}<div class="history" role="log"></div>
+  <form data-form="send" class="search"><input name="body" placeholder="Napisz wiadomość…" required maxlength="2000"><button>Wyślij</button></form></section>`
+  const log = $('.history'),
+    form = $('form')
+  let after = 0
+  function append(messages) {
+    const bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 50
+    for (const m of messages) {
+      if (m.id <= after) continue
+      after = m.id
+      log.insertAdjacentHTML(
+        'beforeend',
+        `<article class="${m.uid === db.uid ? 'mine' : ''}"><small>${esc(person(m.uid)?.name || 'Nowa osoba')} · ${date(m.time)}</small>${esc(m.body)}</article>`,
+      )
+    }
+    if (bottom) log.scrollTop = log.scrollHeight
+  }
+  async function poll() {
+    try {
+      append(await api('chat', { ...target, after }))
+    } catch (e) {
+      notify(e.message)
+    }
+    if (log.isConnected) timer = setTimeout(poll, 2500)
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const input = form.elements.body
+    const body = input.value
+    form.querySelector('button').disabled = true
+    try {
+      append(await api('send', { ...target, body, after }))
+      if (input.value === body) input.value = ''
+      log.scrollTop = log.scrollHeight
+    } catch (error) {
+      notify(error.message)
+    } finally {
+      form.querySelector('button').disabled = false
+    }
+  }
+  poll()
+}
+async function render() {
+  const current = ++version
+  clearTimeout(timer)
+  dialog.close()
+  try {
+    const state = await api('state')
+    if (current !== version) return
+    db = state
+    header()
+    const [page = 'home', raw = ''] = location.hash.slice(1).split('/')
+    const id = Number(raw),
+      group = db.classes.find((c) => c.id === id)
+    const mine = db.classes.filter((c) => joined(c.id))
+    let body = ''
+    if (!page || page === 'home' || page === 'how') {
+      main.innerHTML =
+        home() +
+        (db.uid
+          ? `<section class="wrap page">${title('Moje klasy') + grid(mine.map(classCard))}</section>`
+          : '')
+      if (page === 'how') $('#how').scrollIntoView()
+      return
+    }
+    if (['schools', 'classes', 'people', 'search'].includes(page))
+      body = directory(page, decodeURIComponent(raw))
+    else if (page === 'school' && school(id)) body = details(school(id))
+    else if (page === 'class' && group) body = classroom(group)
+    else if (!db.uid) body = gate()
+    else if (page === 'meet') body = meetings()
+    else if (page === 'user' && person(id)) body = profile(person(id))
+    else if (page === 'messages')
+      body =
+        title('Prywatne rozmowy', '<a href="#people">Nowa rozmowa →</a>') +
+        grid(
+          db.contacts.map((u) =>
+            card('dm/' + u.id, 'chat', esc(person(u.id).name), ''),
+          ),
+          'Wybierz osobę, żeby rozpocząć rozmowę.',
+        ) +
+        title('Czaty klasowe') +
+        grid(
+          mine.map((c) =>
+            card('chat/' + c.id, 'chat', className(c), school(c.school).name),
+          ),
+        )
+    else if (page === 'dm' && person(id) && id !== db.uid)
+      return chat({ recipient: id }, esc(person(id).name), 'messages')
+    else if (page === 'chat' && joined(id))
+      return chat({ cid: id }, className(group), 'class/' + id)
+    main.innerHTML = `<section class="wrap page">${body || 'Nie znaleziono strony.'}</section>`
+  } catch (error) {
+    notify(error.message)
+  }
+}
+function navigate(path) {
+  if (location.hash === '#' + path) render()
+  else location.hash = path
+}
+window.onhashchange = () => {
+  window.scrollTo(0, 0)
+  render()
+}
+const input = (name, label, type = 'text', extra = 'required') =>
+  `<label>${label}<input name="${name}" type="${type}" ${extra}></label>`
+const year = (name, label, value = '') =>
+  input(
+    name,
+    label,
+    'number',
+    `min="1800" max="2100" required value="${value}"`,
+  )
+function modal(html) {
+  dialog.innerHTML = button('close', '×', '', 'close') + html
+  dialog.showModal()
+}
+function editor(action, id) {
+  const name = input('name', 'Imię i nazwisko')
+  const auth =
+    input('email', 'E-mail', 'email') +
+    input(
+      'password',
+      'Hasło (min. 8 znaków)',
+      'password',
+      'required minlength="8"',
+    )
+  const forms = {
+    login: [
+      'Zaloguj się',
+      auth,
+      'Zaloguj się',
+      button('register', 'Załóż konto', '', 'link'),
+    ],
+    register: [
+      'Załóż konto',
+      name + auth,
+      'Załóż konto',
+      button('login', 'Mam już konto', '', 'link'),
+    ],
+    school: [
+      'Dodaj szkołę',
+      input('name', 'Nazwa szkoły') +
+        input('city', 'Miejscowość') +
+        input('address', 'Ulica i numer') +
+        input('site', 'Strona WWW', 'url', 'placeholder="https://"') +
+        input('phone', 'Telefon szkoły', 'tel', '') +
+        input('email', 'E-mail szkoły', 'email', ''),
+    ],
+    class: [
+      'Dodaj klasę',
+      `<label>Szkoła<select name="school">${db.schools.map((s) => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${esc(s.city)} · ${esc(s.name)} · ${esc(s.address)}</option>`).join('')}</select></label>` +
+        input('name', 'Oznaczenie klasy, np. IV B') +
+        year('start', 'Rok rozpoczęcia') +
+        year('end', 'Rok zakończenia'),
+    ],
+    teacher: [
+      'Dodaj nauczyciela',
+      name + input('subject', 'Przedmiot lub funkcja'),
+    ],
+    event: [
+      'Zaplanuj spotkanie',
+      input('title', 'Nazwa spotkania') +
+        input('place', 'Miejsce') +
+        input('date', 'Termin (czas lokalny)', 'datetime-local'),
+    ],
+  }
+  const audience = {
+    building: 'dla wszystkich',
+    personal: 'dla zalogowanych',
+    group: 'dla osób w klasie',
+  }
+  const [heading, fields, submit = 'Zapisz', other = ''] = forms[action] || [
+    'Dodaj zdjęcie',
+    input(
+      'file',
+      'Zdjęcie widoczne ' + audience[action],
+      'file',
+      'required accept="image/jpeg,image/png,image/webp"',
+    ) +
+      input('title', 'Podpis') +
+      year('year', 'Rok wykonania', new Date().getFullYear()),
+  ]
+  modal(
+    `<h2>${heading}</h2><form data-form="${action}" data-id="${id}">${fields}<p role="status"></p><button>${submit}</button></form>${other}`,
+  )
+}
+document.onclick = async (e) => {
+  const btn = e.target.closest('[data-action]')
+  if (!btn) return
+  const action = btn.dataset.action,
+    id = Number(btn.dataset.id)
+  if (action === 'close') return dialog.close()
+  if (action === 'preview')
+    return modal(`<img class="large" src="/photo/${id}" alt="Powiększenie">`)
+  if (!db.uid && action !== 'register') return editor('login', 0)
+  try {
+    if (action === 'logout') {
+      await api(action)
+      navigate('home')
+      return
+    }
+    if (action === 'join') await api(action, { cid: id })
+    else if (action === 'remove') {
+      if (!confirm('Usunąć zdjęcie?')) return
+      await api(action, { id })
+    } else if (action === 'rsvp') {
+      const cid = db.events.find((e) => e.id === id).cid
+      await api(action, {
+        cid,
+        event: id,
+        yes: !db.attending.some((a) => a.event === id && a.uid === db.uid),
+      })
+    } else return editor(action, id)
+    render()
+  } catch (error) {
+    notify(error.message)
+  }
+}
+async function jpeg(file) {
+  const photo = await createImageBitmap(file)
+  const canvas = document.createElement('canvas')
+  const scale = Math.min(1, 1800 / Math.max(photo.width, photo.height))
+  canvas.width = photo.width * scale
+  canvas.height = photo.height * scale
+  canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height)
+  photo.close()
+  return canvas.toDataURL('image/jpeg', 0.88).split(',')[1]
+}
+document.onsubmit = async (e) => {
+  e.preventDefault()
+  const form = e.target,
+    id = Number(form.dataset.id)
+  let action = form.dataset.form
+  const data = Object.fromEntries(new FormData(form))
+  if (action === 'search')
+    return navigate('search/' + encodeURIComponent(data.query.trim()))
+  const submit = form.querySelector('button')
+  submit.disabled = true
+  try {
+    if (data.file) {
+      data.data = await jpeg(data.file)
+      delete data.file
+      if (action === 'building') data.school = id
+      if (action === 'group') data.cid = id
+      action = 'upload'
+    }
+    if (action === 'event') data.date = new Date(data.date).toISOString()
+    if (['event', 'teacher'].includes(action)) data.cid = id
+    const result = await api(action, data)
+    dialog.close()
+    if (['school', 'class'].includes(action)) navigate(action + '/' + result.id)
+    else if (
+      ['login', 'register'].includes(action) &&
+      ['', '#home', '#how'].includes(location.hash)
+    )
+      navigate('user/' + result.id)
+    else render()
+  } catch (error) {
+    form.querySelector('[role=status]').textContent = error.message
+  } finally {
+    submit.disabled = false
+  }
+}
+render()
