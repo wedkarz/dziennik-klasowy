@@ -201,6 +201,14 @@ function profile(u) {
       esc(u.name),
       own ? '' : `<a class="btn" href="#dm/${u.id}">Napisz wiadomość</a>`,
     ) +
+    (own
+      ? button('edit', 'Edytuj profil', u.id) +
+        button('erase', 'Usuń konto', u.id, 'link')
+      : '') +
+    [u.former, u.hometown, u.city, u.bio, u.today]
+      .filter(Boolean)
+      .map((v) => '<p>' + esc(v) + '</p>')
+      .join('') +
     title('Klasy', own ? '<a href="#classes">Znajdź klasę →</a>' : '') +
     grid(db.classes.filter((c) => joined(c.id, u.id)).map(classCard)) +
     album(
@@ -242,7 +250,7 @@ function meetings(cid) {
           const ids = db.attending
             .filter((a) => a.event === e.id)
             .map((a) => a.uid)
-          return `<article class="card"><a href="#class/${e.cid}">${className(db.classes.find((c) => c.id === e.cid))}</a><h3>${esc(e.title)}</h3>${date(e.date)}<p>${esc(e.place)}</p><p>Uczestnicy (${ids.length}) · ${ids.map((id) => esc(person(id).name)).join(', ')}</p>${Date.parse(e.date) > Date.now() ? button('rsvp', ids.includes(db.uid) ? 'Rezygnuję' : 'Będę', e.id) : 'Spotkanie zakończone'}</article>`
+          return `<article class="card"><a href="#class/${e.cid}">${className(db.classes.find((c) => c.id === e.cid))}</a><h3>${esc(e.title)}</h3>${date(e.date)}<p>${esc(e.place)}</p><p>Uczestnicy (${ids.length}) · ${ids.map((id) => esc(person(id)?.name)).join(', ')}</p>${Date.parse(e.date) > Date.now() ? button('rsvp', ids.includes(db.uid) ? 'Rezygnuję' : 'Będę', e.id) : 'Spotkanie zakończone'}</article>`
         }),
       'Brak spotkań. Zaplanuj spotkanie na stronie swojej klasy.',
     )
@@ -339,6 +347,10 @@ async function render() {
       group = db.classes.find((c) => c.id === id)
     const mine = db.classes.filter((c) => joined(c.id))
     let body = ''
+    if (page === 'reset') {
+      main.innerHTML = home()
+      return editor('reset', 0)
+    }
     if (!page || page === 'home' || page === 'how') {
       main.innerHTML =
         home() +
@@ -360,7 +372,7 @@ async function render() {
         title('Prywatne rozmowy', '<a href="#people">Nowa rozmowa →</a>') +
         grid(
           db.contacts.map((u) =>
-            card('dm/' + u.id, 'chat', esc(person(u.id).name), ''),
+            card('dm/' + u.id, 'chat', esc(person(u.id)?.name), ''),
           ),
           'Wybierz osobę, żeby rozpocząć rozmowę.',
         ) +
@@ -371,7 +383,7 @@ async function render() {
           ),
         )
     else if (page === 'dm' && person(id) && id !== db.uid)
-      return chat({ recipient: id }, esc(person(id).name), 'messages')
+      return chat({ recipient: id }, esc(person(id)?.name), 'messages')
     else if (page === 'chat' && joined(id))
       return chat({ cid: id }, className(group), 'class/' + id)
     main.innerHTML = `<section class="wrap page">${body || 'Nie znaleziono strony.'}</section>`
@@ -400,6 +412,28 @@ function modal(html) {
   dialog.innerHTML = button('close', '×', '', 'close') + html
   dialog.showModal()
 }
+function select(name, label, options, value) {
+  return (
+    '<label>' +
+    esc(label) +
+    '<select name="' +
+    name +
+    '">' +
+    Object.entries(options)
+      .map(
+        ([key, text]) =>
+          '<option value="' +
+          esc(key) +
+          '" ' +
+          (String(value) === key ? 'selected' : '') +
+          '>' +
+          esc(text) +
+          '</option>',
+      )
+      .join('') +
+    '</select></label>'
+  )
+}
 function editor(action, id) {
   const name = input('name', 'Imię i nazwisko')
   const auth =
@@ -410,12 +444,50 @@ function editor(action, id) {
       'password',
       'required minlength="8"',
     )
+  const me = person(db.uid) || {}
   const forms = {
+    edit: [
+      'Edytuj profil',
+      Object.entries({
+        name: 'Imię i nazwisko',
+        former: 'Dawne nazwisko',
+        hometown: 'Skąd pochodzę',
+        city: 'Mieszkam w',
+        bio: 'O mnie',
+        today: 'Co dziś robię',
+      })
+        .map(([k, label]) =>
+          input(k, label, 'text', 'value="' + esc(me[k]) + '"'),
+        )
+        .join('') +
+        select(
+          'privacy',
+          'Widoczność profilu',
+          { members: 'Zalogowani', private: 'Tylko ja' },
+          me.privacy,
+        ),
+    ],
+    erase: [
+      'Usunąć konto?',
+      '<p>Usuniesz też zdjęcia i wiadomości. Operacja jest nieodwracalna.</p>' +
+        input('password', 'Potwierdź hasłem', 'password'),
+      'Usuń konto',
+    ],
+    forgot: [
+      'Odzyskaj dostęp',
+      input('email', 'E-mail', 'email'),
+      'Wyślij link',
+    ],
+    reset: [
+      'Nowe hasło',
+      input('password', 'Hasło', 'password', 'required minlength="8"'),
+    ],
     login: [
       'Zaloguj się',
       auth,
       'Zaloguj się',
-      button('register', 'Załóż konto', '', 'link'),
+      button('register', 'Załóż konto', '', 'link') +
+        button('forgot', 'Nie pamiętam hasła', '', 'link'),
     ],
     register: [
       'Załóż konto',
@@ -478,7 +550,8 @@ document.onclick = async (e) => {
   if (action === 'close') return dialog.close()
   if (action === 'preview')
     return modal(`<img class="large" src="/photo/${id}" alt="Powiększenie">`)
-  if (!db.uid && action !== 'register') return editor('login', 0)
+  if (!db.uid && !['register', 'forgot'].includes(action))
+    return editor('login', 0)
   try {
     if (action === 'logout') {
       await api(action)
@@ -532,7 +605,10 @@ document.onsubmit = async (e) => {
     }
     if (action === 'event') data.date = new Date(data.date).toISOString()
     if (['event', 'teacher'].includes(action)) data.cid = id
+    if (action === 'reset') data.code = location.hash.split('/')[1]
     const result = await api(action, data)
+    if (result.message) notify(result.message)
+    if (result.path) return navigate(result.path)
     dialog.close()
     if (['school', 'class'].includes(action)) navigate(action + '/' + result.id)
     else if (

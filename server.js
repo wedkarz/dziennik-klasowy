@@ -1,3 +1,5 @@
+import { account, limit } from './lib/account.js'
+import { migrate } from './lib/migrate.js'
 import { db, run, one, all } from './lib/db.js'
 import { createServer } from 'node:http'
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
@@ -44,9 +46,13 @@ if (!one('SELECT id FROM schools')) {
       '12 633 73 92',
     ],
   ])
-    run('INSERT INTO schools VALUES(NULL,?,?,?,?,?,?)', ...row)
+    run(
+      'INSERT INTO schools(name,city,address,site,email,phone) VALUES(?,?,?,?,?,?)',
+      ...row,
+    )
 }
 
+migrate()
 function check(ok, message = 'Sprawdź dane formularza.', status = 400) {
   if (!ok) throw Object.assign(new Error(message), { status })
 }
@@ -69,11 +75,17 @@ function state(uid) {
     uid,
     schools: all('SELECT * FROM schools ORDER BY id DESC'),
     classes: all('SELECT * FROM classes ORDER BY end DESC'),
-    users: uid ? all('SELECT id,name FROM users') : [],
+    users: uid
+      ? all(
+          "SELECT id,name,former,hometown,city,bio,today,privacy,avatar,childhood FROM users WHERE active=1 AND (privacy='members' OR id=? )",
+          uid,
+        )
+      : [],
     members: uid ? all('SELECT * FROM members') : [],
     teachers: uid ? all('SELECT * FROM teachers') : [],
     photos: all(
-      `SELECT id,uid,cid,school,title,year FROM photos WHERE school IS NOT NULL OR (cid IS NULL AND ?>0) OR ${visible} ORDER BY id DESC`,
+      `SELECT id,uid,cid,school,title,year FROM photos WHERE school IS NOT NULL OR (cid IS NULL AND ?>0 AND uid IN (SELECT id FROM users WHERE privacy='members' OR id=?)) OR ${visible} ORDER BY id DESC`,
+      uid,
       uid,
       uid,
     ),
@@ -98,7 +110,7 @@ function state(uid) {
 async function api(action, b, token, res) {
   const uid =
     one(
-      'SELECT uid FROM sessions WHERE token=? AND expires>?',
+      'SELECT uid FROM sessions JOIN users ON users.id=sessions.uid WHERE active=1 AND token=? AND expires>?',
       token,
       Date.now(),
     )?.uid || 0
@@ -112,6 +124,8 @@ async function api(action, b, token, res) {
     check(Number.isSafeInteger(n) && n >= min && n <= max)
     return n
   }
+  if (['edit', 'erase', 'reset', 'forgot'].includes(action))
+    return account({ uid, b, field, action, check, transaction })
   if (action === 'state') return state(uid)
   if (action === 'register' || action === 'login') {
     const email = field('email', 254).toLowerCase()
@@ -128,7 +142,7 @@ async function api(action, b, token, res) {
     let id = user?.id
     if (action === 'register') {
       id = run(
-        'INSERT INTO users VALUES(NULL,?,?,?,?)',
+        'INSERT INTO users(name,email,salt,password) VALUES(?,?,?,?)',
         field('name', 80),
         email,
         salt,
@@ -136,7 +150,13 @@ async function api(action, b, token, res) {
       ).lastInsertRowid
     } else
       check(
-        user && timingSafeEqual(password, user.password),
+        user?.active &&
+          timingSafeEqual(password, user.password) &&
+          one(
+            'SELECT 1 FROM users WHERE id=? AND salt=? AND active=1',
+            user.id,
+            salt,
+          ),
         'Błędny e-mail lub hasło.',
       )
     const key = randomBytes(32).toString('hex')
@@ -157,7 +177,15 @@ async function api(action, b, token, res) {
     const photo = one('SELECT * FROM photos WHERE id=?', number('id'))
     check(
       photo &&
-        (photo.school || (uid && (!photo.cid || member(uid, photo.cid)))),
+        (photo.school ||
+          (uid &&
+            (photo.cid
+              ? member(uid, photo.cid)
+              : photo.uid === uid ||
+                one(
+                  "SELECT 1 FROM users WHERE id=? AND privacy='members'",
+                  photo.uid,
+                )))),
       'Brak dostępu.',
       403,
     )
@@ -180,7 +208,7 @@ async function api(action, b, token, res) {
     )
     return {
       id: run(
-        'INSERT INTO schools VALUES(NULL,?,?,?,?,?,?)',
+        'INSERT INTO schools(name,city,address,site,email,phone) VALUES(?,?,?,?,?,?)',
         field('name'),
         field('city'),
         field('address'),
@@ -195,19 +223,19 @@ async function api(action, b, token, res) {
     const start = number('start', 1800, 2100)
     return transaction(() => {
       const id = run(
-        'INSERT INTO classes VALUES(NULL,?,?,?,?)',
+        'INSERT INTO classes(school,name,start,end) VALUES(?,?,?,?)',
         school,
         field('name', 30).toUpperCase(),
         start,
         number('end', start, 2100),
       ).lastInsertRowid
-      run('INSERT INTO members VALUES(?,?)', id, uid)
+      run('INSERT INTO members(cid,uid) VALUES(?,?)', id, uid)
       return { id }
     })
   }
   if (action === 'join') {
     check(cid && one('SELECT id FROM classes WHERE id=?', cid))
-    run('INSERT OR IGNORE INTO members VALUES(?,?)', cid, uid)
+    run('INSERT OR IGNORE INTO members(cid,uid) VALUES(?,?)', cid, uid)
     return {}
   }
   if (cid) check(member(uid, cid), 'Dołącz do klasy.', 403)
@@ -219,7 +247,7 @@ async function api(action, b, token, res) {
       'Wybierz zdjęcie JPEG.',
     )
     run(
-      'INSERT INTO photos VALUES(NULL,?,?,?,?,?,?)',
+      'INSERT INTO photos(uid,cid,school,title,year,data) VALUES(?,?,?,?,?,?)',
       uid,
       cid,
       school,
@@ -241,7 +269,7 @@ async function api(action, b, token, res) {
       )
     if (action === 'send')
       run(
-        'INSERT INTO messages VALUES(NULL,?,?,?,?,?)',
+        'INSERT INTO messages(uid,cid,recipient,body,time) VALUES(?,?,?,?,?)',
         uid,
         cid,
         recipient,
@@ -267,7 +295,7 @@ async function api(action, b, token, res) {
   check(cid)
   if (action === 'teacher')
     run(
-      'INSERT INTO teachers VALUES(NULL,?,?,?)',
+      'INSERT INTO teachers(cid,name,subject) VALUES(?,?,?)',
       cid,
       field('name'),
       field('subject'),
@@ -314,6 +342,7 @@ export async function handle(req, res) {
   )
   res.setHeader('Cache-Control', 'no-store')
   try {
+    limit(req, check)
     if (req.url === '/health') {
       one('SELECT 1')
       return res.end('ok')
@@ -340,7 +369,11 @@ export async function handle(req, res) {
         check(size < 6100000, 'Zdjęcie jest za duże.')
         chunks.push(chunk)
       }
-      input = JSON.parse(Buffer.concat(chunks).toString())
+      try {
+        input = JSON.parse(Buffer.concat(chunks).toString())
+      } catch {
+        check(false)
+      }
       check(input && typeof input === 'object')
     }
     const token =

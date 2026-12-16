@@ -93,3 +93,22 @@ test('Rozmowy, spotkania i zdjęcia trzech użytkowników', async () => {
   await jan('login', account('Jan'))
   assert.equal((await jan('state')).uid, 2)
 })
+test('Prywatny profil i usunięcie konta', async () => {
+  const user = browser(),
+    other = browser()
+  const auth = {
+    email: 'private@example.org',
+    name: 'Pola',
+    password: 'test-password',
+  }
+  const { id } = await user('register', auth)
+  await other('login', { email: 'Jan@example.com', password: 'test-password' })
+  await user('edit', { name: 'Pola', privacy: 'private', former: 'Nowak' })
+  assert.equal(
+    (await other('state')).users.some((u) => u.id === id),
+    false,
+  )
+  await user('erase', { password: 'bad' }, 400)
+  await user('erase', auth)
+  await user('login', auth, 400)
+})
