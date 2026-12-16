@@ -273,3 +273,21 @@ test('Zgłoszenie i decyzja wymagają odrębnych uprawnień', async () => {
   assert.equal((await b('queue'))[0].reviewer, id)
   run('UPDATE users SET admin=0 WHERE id=?', id)
 })
+test('Przekazanie administracji i odwołanie dostępu do archiwum', async () => {
+  const a = browser(),
+    b = browser()
+  const auth = { password: 'test-password' }
+  const first = await a('login', { ...auth, email: 'Anna@example.com' })
+  const second = await b('login', { ...auth, email: 'Jan@example.com' })
+  const { id: cid } = await a('class', {
+    school: 1,
+    name: '7Z',
+    start: 1995,
+    end: 2002,
+  })
+  await b('join', { cid })
+  await a('transfer', { cid, target: second.id })
+  await a('exclude', { cid, target: second.id }, 403)
+  await b('exclude', { cid, target: first.id })
+  await a('chat', { cid, after: 0 }, 403)
+})

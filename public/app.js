@@ -696,15 +696,32 @@ function profile(u) {
           : '')) +
     (own
       ? button('edit', 'Edytuj profil', u.id) +
-        button('erase', 'Usuń konto', u.id, 'link')
+        panel('Ustawienia konta', button('erase', 'Usuń konto', u.id, 'link'))
       : '') +
     portraits(u) +
-    [u.former, u.hometown, u.city, u.bio, u.today]
-      .filter(Boolean)
-      .map((v) => '<p>' + esc(v) + '</p>')
+    [
+      ['Dawniej', u.former],
+      ['Pochodzę z', u.hometown],
+      ['Mieszkam w', u.city],
+      ['O mnie', u.bio],
+      ['Dziś', u.today],
+    ]
+      .filter(([, v]) => v)
+      .map(
+        ([label, v]) =>
+          '<p><strong>' + label + '</strong> · ' + esc(v) + '</p>',
+      )
       .join('') +
-    title('Klasy', own ? '<a href="#classes">Znajdź klasę →</a>' : '') +
-    grid(db.classes.filter((c) => joined(c.id, u.id)).map(classCard)) +
+    title(
+      'Historia edukacji',
+      own ? '<a href="#schools">Znajdź szkołę →</a>' : '',
+    ) +
+    grid(
+      db.classes.filter((c) => joined(c.id, u.id)).map(classCard),
+      own
+        ? 'Wyszukaj szkołę i wybierz swoją klasę, aby zobaczyć jej zdjęcia, czat i spotkania.'
+        : 'Brak widocznych klas.',
+    ) +
     album(
       db.photos.filter((p) => p.uid === u.id && !p.cid && !p.school),
       'personal',
@@ -1064,7 +1081,12 @@ async function render() {
     else if (page === 'chat' && joined(id))
       return chat({ cid: id }, className(group), 'class/' + id)
     if (current !== version) return
-    if (['user', 'photo'].includes(page) && body) body += report(page, id)
+    if (
+      ['user', 'photo'].includes(page) &&
+      body &&
+      !(page === 'user' && db.uid === id)
+    )
+      body += report(page, id)
     if (page === 'topic' && body) body += report('post', id)
     if (['class', 'school', 'user', 'photo', 'event'].includes(page))
       body += discussion(page === 'user' ? 'profile' : page, id)
@@ -1191,6 +1213,25 @@ function classTools(c) {
         select('mode', 'Dostęp', modes, c.mode),
         'Zmiana unieważni zaproszenia i zgłoszenia. Kontynuować?',
       )
+    const candidates = db.users.filter(
+      (u) => joined(cid, u.id) && u.id !== db.uid,
+    )
+    if (candidates.length) {
+      const pick = select(
+        'target',
+        'Osoba',
+        Object.fromEntries(candidates.map((u) => [u.id, u.name])),
+      )
+      html +=
+        form(
+          'transfer',
+          'Przekaż administrację',
+          { cid },
+          pick,
+          'Przekazać uprawnienia?',
+        ) +
+        form('exclude', 'Usuń z klasy', { cid }, pick, 'Usunąć członka klasy?')
+    }
     const others = db.classes.filter(
       (x) =>
         x.school === c.school &&

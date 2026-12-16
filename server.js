@@ -185,6 +185,8 @@ async function api(action, b, token, res) {
       'alumni',
       'redeem',
       'leave',
+      'exclude',
+      'transfer',
       'invite',
       'mode',
       'merge',
