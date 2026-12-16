@@ -190,3 +190,24 @@ test('Widoczność albumów i zgoda oznaczonej osoby', async () => {
   await b('tagDecision', { id, tag: tags[0].id, accept: true })
   assert.equal((await a('state', { page: 'photo', id })).tags[0].accepted, 1)
 })
+test('Wątki klasowe i dyskusja pod fotografią', async () => {
+  const a = browser(),
+    b = browser()
+  await a('login', { email: 'Anna@example.com', password: 'test-password' })
+  await b('login', { email: 'Ola@example.com', password: 'test-password' })
+  const { path } = await a('post', {
+    scope: 'class',
+    target: 1,
+    title: 'Wycieczka',
+    body: 'Pamiętacie?',
+    pinned: true,
+  })
+  const id = Number(path.split('/')[1])
+  await b('post', { scope: 'topic', target: id, body: 'spam' }, 403)
+  await a('post', { scope: 'topic', target: id, body: 'Tak' })
+  assert.equal(
+    (await a('state', { page: 'topic', id })).discussion.rows.length,
+    1,
+  )
+  await b('post', { scope: 'photo', target: 1, body: 'spam' }, 403)
+})

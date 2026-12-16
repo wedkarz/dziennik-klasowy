@@ -245,6 +245,72 @@ function album(list, kind, id, allow = true) {
     photoCards(list.filter((p) => !p.album))
   )
 }
+function discussion(scope, id) {
+  const forum = scope === 'class' || scope === 'school'
+  const data = db.discussion
+  if (!data) return ''
+  const topic = data.topic
+  const owner = (
+    scope === 'class' ? db.classes.find((c) => c.id === id) : school(id)
+  )?.owner
+  const fields =
+    (forum
+      ? input('title', 'Temat') +
+        (db.admin || owner === db.uid
+          ? input('pinned', 'Ogłoszenie', 'checkbox', '')
+          : '')
+      : '') +
+    '<label>Treść<textarea name="body" required maxlength="4000"></textarea></label>'
+  return (
+    (topic
+      ? '<a href="#' +
+        topic.scope +
+        '/' +
+        topic.target +
+        '">← Forum</a>' +
+        title(esc(topic.title)) +
+        '<p class="text">' +
+        esc(topic.body) +
+        '</p>'
+      : title(forum ? 'Forum' : 'Komentarze')) +
+    panel(
+      forum ? 'Rozpocznij dyskusję' : 'Dodaj komentarz',
+      form('post', 'Opublikuj', { scope, target: id }, fields),
+    ) +
+    data.rows
+      .map(
+        (p) =>
+          '<article class="entry">' +
+          (forum
+            ? '<a href="#topic/' +
+              p.id +
+              '"><h3>' +
+              (p.pinned ? 'Ogłoszenie · ' : '') +
+              esc(p.title) +
+              '</h3></a>'
+            : '') +
+          '<small>' +
+          esc(p.name) +
+          ' · ' +
+          date(p.created) +
+          '</small><p class="text">' +
+          esc(p.body) +
+          '</p>' +
+          (p.uid === db.uid
+            ? form(
+                'deletePost',
+                'Usuń',
+                { id: p.id },
+                '',
+                'Usunąć wpis wraz z odpowiedziami?',
+              )
+            : '') +
+          '</article>',
+      )
+      .join('')
+  )
+}
+
 function photoPage(p) {
   const id = p.id
   const back = p.cid
@@ -635,6 +701,7 @@ async function render() {
     else if (page === 'photo' && db.photos.some((p) => p.id === id))
       body = photoPage(db.photos.find((p) => p.id === id))
     else if (!db.uid) body = gate()
+    else if (page === 'topic') body = discussion('topic', id)
     else if (page === 'friends') body = friendsPage()
     else if (page === 'invite')
       body =
@@ -677,6 +744,8 @@ async function render() {
       return chat({ recipient: id }, esc(person(id)?.name), 'messages')
     else if (page === 'chat' && joined(id))
       return chat({ cid: id }, className(group), 'class/' + id)
+    if (['class', 'school', 'user', 'photo', 'event'].includes(page))
+      body += discussion(page === 'user' ? 'profile' : page, id)
     main.innerHTML = `<section class="wrap page">${body || 'Nie znaleziono strony.'}</section>`
     for (const pin of document.querySelectorAll('.pin')) {
       pin.style.left = pin.dataset.x + '%'

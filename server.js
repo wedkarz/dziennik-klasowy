@@ -1,3 +1,4 @@
+import { post } from './lib/discussion.js'
 import { media, imageData } from './lib/media.js'
 import { community, relate } from './lib/community.js'
 import { member, state, photoAccess, blocked } from './lib/state.js'
@@ -170,6 +171,8 @@ async function api(action, b, token, res) {
     ].includes(action)
   )
     return transaction(() => community(ctx))
+  if (['post', 'deletePost'].includes(action))
+    return transaction(() => post(ctx))
   if (cid) check(member(uid, cid), 'Dołącz do klasy.', 403)
   if (
     ['album', 'upload', 'portrait', 'tag', 'tagDecision', 'remove'].includes(
