@@ -1,3 +1,4 @@
+import { events } from './lib/events.js'
 import { chat, attachment } from './lib/chat.js'
 import { mark } from './lib/activity.js'
 import { post } from './lib/discussion.js'
@@ -190,33 +191,7 @@ async function api(action, b, token, res) {
     return transaction(() => media(ctx, data))
   }
   if (action === 'send' || action === 'chat') return chat(ctx)
-  check(cid)
-  if (action === 'event') {
-    const date = field('date')
-    check(Date.parse(date) > Date.now(), 'Wybierz przyszły termin.')
-    transaction(() => {
-      const id = run(
-        'INSERT INTO events VALUES(NULL,?,?,?,?,?)',
-        cid,
-        uid,
-        field('title'),
-        field('place'),
-        new Date(date).toISOString(),
-      ).lastInsertRowid
-      run('INSERT INTO attending VALUES(?,?)', id, uid)
-    })
-  } else if (action === 'rsvp') {
-    const event = number('event')
-    check(one('SELECT id FROM events WHERE cid=? AND id=?', cid, event))
-    run(
-      b.yes
-        ? 'INSERT OR IGNORE INTO attending VALUES(?,?)'
-        : 'DELETE FROM attending WHERE event=? AND uid=?',
-      event,
-      uid,
-    )
-  } else check(false)
-  return {}
+  return transaction(() => events(ctx))
 }
 
 const files = {

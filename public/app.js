@@ -53,6 +53,18 @@ async function api(action, data = {}) {
   return result
 }
 function activity() {
+  const reminders = db.reminders
+    .map(
+      (e) =>
+        '<a class="entry" href="#event/' +
+        e.id +
+        '">W ciągu doby · ' +
+        esc(e.title) +
+        ' · ' +
+        date(e.date) +
+        '</a>',
+    )
+    .join('')
   const count = db.notices.filter((n) => !n.seen).length
   const entries = db.notices
     .slice(0, 30)
@@ -88,7 +100,7 @@ function activity() {
     .join('')
   return (
     title('Aktualności', count ? form('mark', 'Oznacz jako przeczytane') : '') +
-    (unread + entries ||
+    (reminders + unread + entries ||
       '<p>Dołącz do klasy, aby śledzić nowe zdjęcia i dyskusje.</p>')
   )
 }
@@ -586,6 +598,113 @@ function details(s) {
     )
   )
 }
+function eventPage(e) {
+  const event = e.id,
+    cid = e.cid
+  const attending = db.attending.filter((a) => a.event === event)
+  const people = db.users.filter((u) => joined(cid, u.id) && u.id !== db.uid)
+  const upcoming = Date.parse(e.date) > Date.now()
+  const options = db.options.filter((o) => o.event === event)
+  const owner =
+    e.uid === db.uid || db.classes.find((c) => c.id === cid)?.owner === db.uid
+  const gallery = db.albums.find((a) => a.event === event)
+  const poll = options.map((o) => {
+    const data = { event, cid, option: o.id }
+    return (
+      '<article class="card"><h3>' +
+      date(o.date) +
+      '</h3>' +
+      esc(o.place) +
+      ' · Głosy ' +
+      o.votes +
+      '<br>' +
+      (Date.parse(o.date) > Date.now()
+        ? form('vote', o.voted ? 'Cofnij głos' : 'Głosuję', {
+            ...data,
+            withdraw: !!o.voted,
+          }) +
+          (owner && (o.date !== e.date || o.place !== e.place)
+            ? form(
+                'choose',
+                'Wybierz',
+                { ...data },
+                '',
+                'Poprosić uczestników o ponowne potwierdzenie?',
+              )
+            : '')
+        : '') +
+      '</article>'
+    )
+  })
+  return (
+    '<a href="#class/' +
+    cid +
+    '">← Klasa</a>' +
+    title(esc(e.title)) +
+    '<h3>' +
+    date(e.date) +
+    ' · ' +
+    esc(e.place) +
+    '</h3><p>Uczestnicy · ' +
+    attending.map((a) => esc(person(a.uid)?.name || 'Uczestnik')).join(', ') +
+    '</p>' +
+    (upcoming
+      ? button(
+          'rsvp',
+          attending.some((a) => a.uid === db.uid) ? 'Rezygnuję' : 'Będę',
+          event,
+        ) +
+        (people.length
+          ? panel(
+              'Zaproś osobę z klasy',
+              form(
+                'inviteEvent',
+                'Zaproś',
+                { cid, event },
+                select(
+                  'target',
+                  'Osoba',
+                  Object.fromEntries(people.map((u) => [u.id, u.name])),
+                ),
+              ),
+            )
+          : '') +
+        (db.classes.find((c) => c.id === cid).owner === db.uid
+          ? form('invite', 'Zaproś do klasy na zjazd', { cid, event })
+          : '') +
+        title('Głosowanie') +
+        grid(poll) +
+        panel(
+          'Zaproponuj inne miejsce lub termin',
+          form(
+            'propose',
+            'Dodaj propozycję',
+            { event, cid },
+            input('place', 'Miejsce') +
+              input('date', 'Termin', 'datetime-local'),
+          ),
+        )
+      : '') +
+    (gallery
+      ? title('Album spotkania') +
+        form(
+          'group',
+          'Dodaj zdjęcia',
+          { cid, album: gallery.id },
+          input(
+            'file',
+            'Zdjęcia',
+            'file',
+            'multiple required accept="image/*"',
+          ) +
+            input('title', 'Podpis') +
+            year('year', 'Rok', new Date(e.date).getFullYear()),
+        ) +
+        photoCards(db.photos.filter((p) => p.album === gallery.id))
+      : '')
+  )
+}
+
 function meetings(cid) {
   return (
     title(
@@ -601,7 +720,7 @@ function meetings(cid) {
           const ids = db.attending
             .filter((a) => a.event === e.id)
             .map((a) => a.uid)
-          return `<article class="card"><a href="#class/${e.cid}">${className(db.classes.find((c) => c.id === e.cid))}</a><h3>${esc(e.title)}</h3>${date(e.date)}<p>${esc(e.place)}</p><p>Uczestnicy (${ids.length}) · ${ids.map((id) => esc(person(id)?.name)).join(', ')}</p>${Date.parse(e.date) > Date.now() ? button('rsvp', ids.includes(db.uid) ? 'Rezygnuję' : 'Będę', e.id) : 'Spotkanie zakończone'}</article>`
+          return `<article class="card"><a href="#class/${e.cid}">${className(db.classes.find((c) => c.id === e.cid))}</a><a class="link" href="#event/${e.id}"><h3>${esc(e.title)}</h3></a>${date(e.date)}<p>${esc(e.place)}</p><p>Uczestnicy (${ids.length}) · ${ids.map((id) => esc(person(id)?.name)).join(', ')}</p>${Date.parse(e.date) > Date.now() ? button('rsvp', ids.includes(db.uid) ? 'Rezygnuję' : 'Będę', e.id) : 'Spotkanie zakończone'}</article>`
         }),
       'Brak spotkań. Zaplanuj spotkanie na stronie swojej klasy.',
     )
@@ -773,6 +892,8 @@ async function render() {
                 '</a>',
             ),
         )
+    else if (page === 'event' && db.events.some((e) => e.id === id))
+      body = eventPage(db.events.find((e) => e.id === id))
     else if (page === 'meet') body = meetings()
     else if (page === 'user' && person(id)) body = profile(person(id))
     else if (page === 'messages')
@@ -1181,26 +1302,34 @@ document.onsubmit = async (e) => {
       const files = Array.from(form.elements.file.files)
       delete data.file
       if (action === 'building') data.school = id
-      if (action === 'group') data.cid = id
+      if (action === 'group' && id) data.cid = id
       for (const file of files) {
         await api('upload', { ...data, data: await jpeg(file) })
       }
       dialog.close()
       return render()
     }
-    if (action === 'event') data.date = new Date(data.date).toISOString()
+    if (['event', 'propose'].includes(action))
+      data.date = new Date(data.date).toISOString()
     if (['event', 'teacher'].includes(action)) data.cid = id
     if (action === 'reset') data.code = location.hash.split('/')[1]
     const result = await api(action, data)
     if (result.invite) {
       modal(
         '<h2>Zaproszenie</h2><p>Jednorazowy link jest ważny 7 dni.</p><input readonly value="' +
-          esc(location.origin + '/#invite/' + result.invite) +
+          esc(
+            location.origin +
+              '/#invite/' +
+              result.invite +
+              (data.event ? '/' + data.event : ''),
+          ) +
           '">',
       )
       return
     }
     if (result.message) notify(result.message)
+    if (action === 'redeem' && Number(location.hash.split('/')[2]))
+      return navigate('event/' + Number(location.hash.split('/')[2]))
     if (result.path) return navigate(result.path)
     dialog.close()
     if (['school', 'class'].includes(action)) navigate(action + '/' + result.id)

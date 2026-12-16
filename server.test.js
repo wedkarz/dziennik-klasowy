@@ -227,3 +227,33 @@ test('Załączniki i odczyt wiadomości', async () => {
   assert.ok(!(await b('state')).unread.some((r) => r.room === 'dm/1'))
   assert.equal(Buffer.from(await b(url)).toString('base64'), data)
 })
+test('Głosowanie i ponowne potwierdzenie terminu', async () => {
+  const a = browser(),
+    b = browser()
+  await a('login', { email: 'Anna@example.com', password: 'test-password' })
+  await b('login', { email: 'Jan@example.com', password: 'test-password' })
+  const cid = 1
+  const { id: event } = await a('event', {
+    cid,
+    title: 'Spotkanie',
+    place: 'Park',
+    date: new Date(Date.now() + 3600000).toISOString(),
+  })
+  await b('propose', {
+    cid,
+    event,
+    place: 'Rynek',
+    date: new Date(Date.now() + 7200000).toISOString(),
+  })
+  const option = (await a('state')).options.find(
+    (o) => o.event === event && o.place === 'Rynek',
+  ).id
+  await b('vote', { cid, event, option })
+  await b('choose', { cid, event, option }, 403)
+  await a('choose', { cid, event, option })
+  assert.ok(
+    (await a('state')).reminders.some(
+      (r) => r.id === event && r.place === 'Rynek',
+    ),
+  )
+})
