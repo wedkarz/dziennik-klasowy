@@ -98,7 +98,8 @@ Przed aktualizacją zapisz identyfikator wydania i wykonaj dodatkową kopię. Wy
 ```sh
 git rev-parse HEAD
 docker compose --env-file .env.production -p dk-production exec -T app node ops/backup.js /tmp/przed-wydaniem.sqlite
-docker compose --env-file .env.production -p dk-production cp app:/tmp/przed-wydaniem.sqlite ./przed-wydaniem.sqlite
+umask 077
+docker compose --env-file .env.production -p dk-production exec -T app cat /tmp/przed-wydaniem.sqlite > przed-wydaniem.sqlite
 ```
 
 Migracje uruchamiają się przy starcie w transakcji. Po sprawdzeniu kopii wdrażaj przez ponowne wykonanie polecenia up z nowego commitu. Na czas aktualizacji i odtwarzania wstrzymaj zapisy. W razie wycofania użyj poprzedniego commitu i kopii sprzed aktualizacji. Przywracaj do świeżego wolumenu, aby pliki WAL poprzedniej bazy nie trafiły do odtworzonego zestawu.
