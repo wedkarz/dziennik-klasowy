@@ -302,7 +302,7 @@ const title = (name, action = '') =>
 const grid = (items, empty = 'Brak wyników.') =>
   items.length ? `<div class="grid">${items.join('')}</div>` : `<p>${empty}</p>`
 const card = (url, key, name, desc, photo) =>
-  `<a class="card" href="#${url}">${photo ? `<img src="/photo/${photo.id}" alt="">` : icon(key)}<h3>${name}</h3>${esc(desc)}</a>`
+  `<a class="card" href="#${url}">${photo ? `<img loading="lazy" src="/photo/${photo.id}" alt="">` : icon(key)}<h3>${name}</h3>${esc(desc)}</a>`
 const schoolCard = (s) =>
   card(
     'school/' + s.id,
@@ -345,6 +345,7 @@ function directory(page, q) {
   const sections = {
     schools:
       title('Szkoły', button('school', '+ Dodaj szkołę')) +
+      '<p>Wpisz miasto, część nazwy lub numer RSPO. Możesz połączyć kilka słów.</p>' +
       grid(schools.map(schoolCard)),
     classes:
       (page === 'classes' && db.uid && classes.some((c) => joined(c.id))
@@ -750,6 +751,11 @@ function details(s) {
     ) +
     '</p>' +
     `<p>${icon('pin')} ${esc(s.city)}, ${esc(s.address)}</p><p>${esc(s.phone)} &nbsp; ${esc(s.email)} &nbsp; ${s.site ? `<a class="link" href="${esc(s.site)}">Strona szkoły ↗</a>` : ''}</p>` +
+    (s.rspo
+      ? '<p>RSPO ' +
+        esc(s.rspo) +
+        ' · <a class="link" href="https://rspo.gov.pl/">Rejestr szkół</a></p>'
+      : '') +
     timeline('school', s.id) +
     schoolTools(s) +
     title('Klasy', button('class', '+ Dodaj klasę', s.id)) +
@@ -1440,8 +1446,6 @@ document.onclick = async (e) => {
     return
   }
   if (action === 'close') return dialog.close()
-  if (action === 'preview')
-    return modal(`<img class="large" src="/photo/${id}" alt="Powiększenie">`)
   if (!db.uid && !['register', 'forgot'].includes(action))
     return editor('login', 0)
   try {
@@ -1450,10 +1454,7 @@ document.onclick = async (e) => {
       navigate('home')
       return
     }
-    if (action === 'remove') {
-      if (!confirm('Usunąć zdjęcie?')) return
-      await api(action, { id })
-    } else if (action === 'rsvp') {
+    if (action === 'rsvp') {
       const cid = db.events.find((e) => e.id === id).cid
       await api(action, {
         cid,
@@ -1476,6 +1477,7 @@ async function jpeg(file) {
   photo.close()
   return canvas.toDataURL('image/jpeg', 0.88).split(',')[1]
 }
+const uploaded = new WeakSet()
 document.onsubmit = async (e) => {
   e.preventDefault()
   const form = e.target,
@@ -1486,8 +1488,14 @@ document.onsubmit = async (e) => {
     ...JSON.parse(form.dataset.params || '{}'),
     ...Object.fromEntries(new FormData(form)),
   }
-  if (action === 'search')
-    return navigate('search/' + encodeURIComponent(data.query.trim()))
+  if (action === 'search') {
+    const view = location.hash.slice(1).split('/')[0]
+    return navigate(
+      (['schools', 'classes', 'people'].includes(view) ? view : 'search') +
+        '/' +
+        encodeURIComponent(data.query.trim()),
+    )
+  }
   const submit = form.querySelector('button')
   submit.disabled = true
   try {
@@ -1499,7 +1507,9 @@ document.onsubmit = async (e) => {
       if (action === 'building') data.school = id
       if (action === 'group' && id) data.cid = id
       for (const file of files) {
+        if (uploaded.has(file)) continue
         await api('upload', { ...data, data: await jpeg(file) })
+        uploaded.add(file)
       }
       dialog.close()
       return render()
@@ -1551,7 +1561,11 @@ document.onsubmit = async (e) => {
       navigate('user/' + result.id)
     else render()
   } catch (error) {
-    form.querySelector('[role=status]').textContent = error.message
+    form.querySelector('[role=status]').textContent =
+      error.message +
+      (form.elements.file
+        ? ' Przy ponowieniu pominiemy już zapisane zdjęcia.'
+        : '')
   } finally {
     submit.disabled = false
   }
