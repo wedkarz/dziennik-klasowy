@@ -52,6 +52,67 @@ async function api(action, data = {}) {
   if (!response.ok) throw Error(result.error)
   return result
 }
+function anniversaries() {
+  const now = new Date().getFullYear()
+  return db.classes
+    .filter((c) => joined(c.id) && c.end < now && (now - c.end) % 5 === 0)
+    .map(
+      (c) =>
+        '<div class="card"><h3>' +
+        esc(c.name) +
+        ' · ' +
+        (now - c.end) +
+        '. rocznica ukończenia szkoły</h3>' +
+        button('event', 'Zaplanuj zjazd', c.id) +
+        '</div>',
+    )
+    .join('')
+}
+function timeline(scope, id) {
+  const entries = db.photos
+    .filter((p) => (scope === 'class' ? p.cid === id : p.school === id))
+    .map((p) => ({ year: p.year, text: p.title, path: 'photo/' + p.id }))
+  for (const post of db.discussion?.rows || [])
+    if (post.year)
+      entries.push({
+        year: post.year,
+        text: post.title,
+        path: 'topic/' + post.id,
+      })
+  if (scope === 'class')
+    for (const e of db.events.filter((e) => e.cid === id))
+      entries.push({
+        year: new Date(e.date).getFullYear(),
+        text: e.title,
+        path: 'event/' + e.id,
+      })
+  const add = db.discussion
+    ? form(
+        'post',
+        'Zapisz wspomnienie',
+        { scope, target: id },
+        year('year', 'Rok') +
+          input('title', 'Wydarzenie') +
+          '<label>Wspomnienie<textarea name="body" required></textarea></label>',
+      )
+    : ''
+  return panel(
+    scope === 'class' ? 'Kapsuła czasu' : 'Kronika szkoły',
+    entries
+      .sort((a, b) => a.year - b.year)
+      .map(
+        (e) =>
+          '<a class="entry" href="#' +
+          e.path +
+          '">' +
+          e.year +
+          ' · ' +
+          esc(e.text) +
+          '</a>',
+      )
+      .join('') + add,
+  )
+}
 function activity() {
   const reminders = db.reminders
     .map(
@@ -585,6 +646,7 @@ function details(s) {
     ) +
     '</p>' +
     `<p>${icon('pin')} ${esc(s.city)}, ${esc(s.address)}</p><p>${esc(s.phone)} &nbsp; ${esc(s.email)} &nbsp; ${s.site ? `<a class="link" href="${esc(s.site)}">Strona szkoły ↗</a>` : ''}</p>` +
+    timeline('school', s.id) +
     schoolTools(s) +
     title('Klasy', button('class', '+ Dodaj klasę', s.id)) +
     grid(
@@ -748,6 +810,7 @@ function classroom(c) {
   return (
     html +
     classTools(c) +
+    timeline('class', c.id) +
     title('Osoby w klasie') +
     grid(
       db.users
@@ -858,7 +921,7 @@ async function render() {
       main.innerHTML =
         (db.uid && page !== 'how' ? '' : home()) +
         (db.uid
-          ? `<section class="wrap page">${activity() + title('Moje klasy', '<a href="#schools">Znajdź szkołę →</a>') + grid(mine.map(classCard)) + title('Moje szkoły') + grid(db.schools.filter((s) => db.alumni.some((a) => a.uid === db.uid && a.school === s.id)).map(schoolCard))}</section>`
+          ? `<section class="wrap page">${anniversaries() + activity() + title('Moje klasy', '<a href="#schools">Znajdź szkołę →</a>') + grid(mine.map(classCard)) + title('Moje szkoły') + grid(db.schools.filter((s) => db.alumni.some((a) => a.uid === db.uid && a.school === s.id)).map(schoolCard))}</section>`
           : '')
       if (page === 'how') $('#how').scrollIntoView()
       return
