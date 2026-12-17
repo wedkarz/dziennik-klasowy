@@ -54,35 +54,40 @@ function switchLeaf(showRoll) {
   document.querySelector('.leaf-tabs .current').focus({ preventScroll: true })
 }
 function registerView(ids) {
+  const page = historyPage()
   const roll = [...classes[c].ids].sort((a, b) =>
     people[a].name
       .split(' ')
       .at(-1)
       .localeCompare(people[b].name.split(' ').at(-1), 'pl'),
   )
-  return `<div class="binding"><aside class="cloth">
+  return `<div class="binding" data-page="${page || 'timeline'}"><aside class="cloth">
  ${b('home', insignia + '<span>Dziennik <br>Klasowy</span>', 'wordmark')}
  <div class="exlibris"><strong>II Liceum Ogólnokształcące</strong><small>im. Jana III Sobieskiego</small><span>Kraków</span></div>
  ${nav()}
  ${b('search', icon('magnifying-glass') + 'Znajdź osobę', 'find', 'Znajdź osobę')}
  ${b('person:0', person(0) + '<span>Anna Kowalska<small>Mój profil</small></span>', 'me', 'Mój profil')}
  </aside>
- <div class="leaf-tabs">${b('leaf:0', 'Kronika', rosterOpen ? '' : 'current')}${b('leaf:1', 'Lista klasy ' + label(), rosterOpen ? 'current' : '')}</div>
+ ${
+   page
+     ? historyView(page)
+     : `<div class="leaf-tabs">${b('leaf:0', 'Kronika', rosterOpen ? '' : 'current')}${b('leaf:1', 'Lista klasy ' + label(), rosterOpen ? 'current' : '')}</div>
  <div class="spread ${rosterOpen ? 'turned' : ''}">
  <section class="chronicle">
  <div class="sheet-title">${title('Kronika szkoły', add)}</div>
  <div class="ruler"><small>Rok szkolny</small>${rail()}</div>
  <div class="columns"><span>Data</span><span>Temat wpisu</span><span>Oddział</span></div>
- ${ids.map(registerEntry).join('')}
+ ${ids.map(registerEntry).join('') || '<p>Brak zdjęć z tego roku. Dodaj pierwszą fotografię.</p>'}
  </section>
  <aside class="roll"><div class="roll-inner">
  <div class="ribbon" aria-hidden="true"></div><div class="roll-picker">${picker()}</div>
  ${row('<h2>Lista uczniów</h2>', b('classes', ring + label(), 'hand', 'Wybierz klasę ' + label()))}
  <div class="mentor">Wych. ${b('staff', tutor(c))}</div>
- <div class="register-lines"><div><small>Lp.</small><small>Imię i nazwisko</small></div>
+ <small>Stan na ${displayDate(at)}</small><div class="register-lines"><div><small>Lp.</small><small>Imię i nazwisko</small></div>
  ${roll.map((j, n) => b('person:' + j, '<small>' + (n + 1) + '.</small>' + person(j) + '<span>' + people[j].name + '</span>' + icon('arrow-up-right'))).join('')}</div>
  <div class="row actions">${b('newPerson', icon('user-plus') + 'Dopisz osobę')}${b('room:c' + c, icon('chat-circle') + 'Czat klasy')}</div>
  ${row('<h2>Po lekcjach</h2>', b('groups', 'Grupy ' + icon('arrow-right')))}
  ${active().map(schoolClub).join('')}
- </div></aside></div></div>`
+ </div></aside></div>`
+ }</div>`
 }

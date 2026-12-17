@@ -16,11 +16,20 @@ The designs explore different first actions for the same fictional class. Try fi
 
 Najważniejszą inspiracją były [archiwalne dzienniki lekcyjne, s. 75](https://ssah.szczecin.pl/files/SSAH_2018.pdf#page=75). Wzięliśmy z nich podział na rubryki i numerację. W poszukiwaniach pomogły też [School Yearbook Design](https://dribbble.com/shots/26298015-School-Yearbook-Design), [Scrapbook Studio](https://dribbble.com/shots/27204907-Scrapbook-Studio-Craft-Memories-into-Stories) oraz [identyfikacja studia Cocolia](https://www.itsnicethat.com/articles/cocolia). Znak książki i rysunki grup powstały w SVG na potrzeby prototypu.
 
+### Historia klasy w wariancie 11B
+
+- [Klasy](school.html?d=21#classes) pokazują skład oddziału na konkretny dzień. Klasa B z lat 1994–1998 ma jedną tożsamość i wspólny czat. Jej oznaczenie zmienia się od I B do IV B. Przy zakładaniu oddziału można wybrać cykl od roku do ośmiu lat.
+- Wybierz 1995/96 i porównaj 31 stycznia z 1 lutego 1996. Julia przechodzi z II A do II B. Tomek po roku w I B powtarza pierwszą klasę w I C. Wybierz inną klasę, kliknij „Zapisz mnie” i podaj daty. Przy przeniesieniu można skrócić poprzedni wpis do dnia poprzedzającego zmianę.
+- [Kadra](school.html?d=21#staff) łączy nauczycieli z oddziałami na podstawie planu. Wychowawcę wybiera się dla konkretnego roku.
+- [Plan lekcji](school.html?d=21#plan) zawiera osobny tydzień dla każdego semestru. Kliknięcie pola pozwala dodać, zmienić albo usunąć lekcję.
+
+Prototyp przyjmuje rok od 1 września do 31 sierpnia i początek drugiego semestru 1 lutego. Obie daty przynależności są wliczane. Dane z formularzy klas, uczniów, grup, kadry i planu są zapisywane lokalnie w sessionStorage w obrębie karty, jeśli przeglądarka na to pozwala. Zdjęcia i rozmowy pozostają w pamięci strony. Do testów używaj fikcyjnych danych. Wariant nie zapisuje danych na serwerze.
+
 ## Druga runda · Życie szkoły
 
 Galeria otwiera projekty 11–20. Zakładka [01, 04 i 05](index.html#picks) zachowuje wcześniejsze propozycje, pozostałe są w archiwum. Można [porównać 01 z 11](index.html#compare/1/11).
 
-W 11 wybierz rok 1994/95, a potem 1996/97. W 14 otwórz skład radiowęzła i napisz do jednej osoby. W 16 przejdź do klas i zmień wychowawcę. W 19 zestaw dwa lata. Przykładowe dane nie dokumentują prawdziwej historii szkoły. Każdy podgląd ma osobny stan w pamięci, który znika po przeładowaniu. Zdjęcia wybrane z dysku pozostają w przeglądarce.
+W 11 wybierz rok 1994/95, a potem 1996/97. W 14 otwórz skład radiowęzła i napisz do jednej osoby. W 16 przejdź do klas i zmień wychowawcę. W 19 zestaw dwa lata. Przykładowe dane nie dokumentują prawdziwej historii szkoły. Każdy podgląd 11–20 ma osobny stan w pamięci, który znika po przeładowaniu. Zdjęcia wybrane z dysku pozostają w przeglądarce.
 
 Test przeglądarkowy uruchom z katalogu repozytorium poleceniem `node concepts/check.mjs` po instalacji Playwright i Chromium. Zmienna `CHROME_PATH` pozwala wskazać lokalną przeglądarkę Chrome.
 

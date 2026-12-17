@@ -53,7 +53,9 @@ try {
       'chat',
     ]) {
       await p.click('nav [data-a="' + action + '"]')
-      await p.click('dialog .close')
+      if (d === 21 && ['classes', 'staff', 'timeline'].includes(action)) {
+        if (action !== 'timeline') await p.waitForSelector('.book-page')
+      } else await p.click('dialog .close')
     }
   }
   console.log('all views checked')
@@ -125,6 +127,88 @@ try {
   await click('leaf:0')
   await p.locator('.lesson').first().getByText('Pierwszy rajd').waitFor()
   console.log('interactions passed')
+  await p.goto(url + 'school.html?d=21#classes')
+  for (const page of ['classes', 'staff', 'plan']) {
+    await p.goto(url + 'school.html?d=21#' + page)
+    await p.waitForSelector('.binding[data-page=' + page + ']')
+    for (const width of [360, 390, 768, 951, 1280]) {
+      await p.setViewportSize({ width, height: 850 })
+      const overflow = await p.evaluate(
+        () => document.body.scrollWidth - innerWidth,
+      )
+      assert.ok(overflow <= 0, page + ' overflow ' + width + ' ' + overflow)
+    }
+  }
+  const go = async (page) => {
+    await click(page)
+    await p.waitForSelector('.binding[data-page=' + page + ']')
+  }
+  await go('classes')
+  const date = async (value) => {
+    await p.fill('[data-date]', value)
+    await p.locator('[data-date]').dispatchEvent('change')
+  }
+  const onList = async (name) =>
+    (await p.locator('.register-lines').innerText()).includes(name)
+  await p.selectOption('.book-page select', '1995')
+  await date('1996-01-31')
+  assert.equal(await onList('Julia'), false)
+  await click('class:1')
+  assert.equal(await onList('Julia'), true)
+  await date('1996-02-01')
+  assert.equal(await onList('Julia'), false)
+  await click('class:0')
+  assert.equal(await onList('Julia'), true)
+  await p.selectOption('.book-page select', '1994')
+  assert.ok(await onList('Tomek'))
+  await p.selectOption('.book-page select', '1995')
+  assert.ok(!(await onList('Tomek')))
+  await click('class:2')
+  assert.ok(await onList('Tomek'))
+  const save = () => p.click('dialog form .primary')
+  await click('enroll:0')
+  await save()
+  await modal('uczeń jest już')
+  await p.check('input[name=replace]')
+  await save()
+  assert.ok(await onList('Anna'))
+  await date('1995-09-30')
+  assert.ok(!(await onList('Anna')))
+  await click('class:0')
+  assert.ok(await onList('Anna'))
+  await date('1995-10-01')
+  assert.ok(!(await onList('Anna')))
+  await go('plan')
+  await click('lesson:0')
+
+  await p.fill('input[name=subject]', 'Astronomia')
+  await save()
+  await click('half:2')
+  assert.ok(!(await p.locator('.week').innerText()).includes('Astronomia'))
+  await click('half:1')
+  await p.reload()
+  await p.waitForSelector('.week')
+  assert.ok((await p.locator('.week').innerText()).includes('Astronomia'))
+  await click('class:1')
+  await click('lesson:0')
+  const otherTeacher = await p.inputValue('select[name=teacher]')
+  await click('close')
+  await click('class:0')
+  await click('lesson:0')
+  await p.selectOption('select[name=teacher]', otherTeacher)
+  await save()
+  await modal('prowadzi lekcję')
+  await click('close')
+  await go('staff')
+  await click('createClass')
+  await save()
+  await go('classes')
+  await click('newPerson')
+  await p.fill('input[name=name]', 'Paula Zielona')
+  await save()
+  await p.selectOption('.book-page select', '1998')
+  assert.ok(await onList('Paula'))
+  console.log('history, memberships, timetable and staff passed')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

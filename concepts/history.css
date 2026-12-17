@@ -1,0 +1,322 @@
+.binding .cloth nav button:first-child {
+  background: none;
+  color: inherit;
+  box-shadow: none;
+  font-weight: 500;
+}
+.binding[data-page='timeline'] nav button:first-child,
+.binding[data-page='classes'] nav [data-a='classes'],
+.binding[data-page='staff'] nav [data-a='staff'],
+.binding[data-page='plan'] nav [data-a='plan'] {
+  color: #193d34;
+  background: var(--grain), #f6eac9;
+  font-weight: 750;
+  border-radius: 2px;
+}
+.binding .cloth {
+  gap: 20px;
+  max-height: 96vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.binding .cloth nav {
+  gap: 2px;
+}
+.binding .cloth nav button {
+  padding-block: 10px;
+}
+.roll-inner > small {
+  margin-bottom: 6px;
+}
+.roll-inner {
+  position: relative;
+  top: auto;
+}
+.binding .ruler .rail {
+  overflow: auto;
+}
+.binding .ruler .rail button {
+  min-width: 76px;
+}
+.book-page {
+  min-width: 0;
+  background: var(--grain), var(--paper);
+  border-radius: 4px 10px 10px 4px;
+  box-shadow:
+    2px 2px #b19d75,
+    4px 3px #f7ebcd,
+    5px 4px #9f906a,
+    7px 5px #f7ebcd,
+    10px 8px 18px #011d19,
+    inset 20px 0 24px -24px #684920;
+  min-height: 94vh;
+  padding: 36px 4%;
+}
+.book-page h1 {
+  font-size: clamp(38px, 4vw, 60px);
+}
+.book-page h2 {
+  font-size: 30px;
+}
+.book-page select,
+.book-page input,
+.journal-form select,
+.journal-form input {
+  border: 1px solid var(--rule);
+  padding: 9px;
+  border-radius: 3px;
+  background: #fff9;
+  font-size: 15px;
+  max-width: 100%;
+}
+.book-page .row {
+  flex-wrap: wrap;
+}
+.cohorts,
+.halves {
+  display: flex;
+  flex-wrap: wrap;
+}
+.cohorts {
+  border-block: 1px solid;
+  margin: 24px 0 32px;
+}
+.cohorts button,
+.halves button {
+  border-right: 1px solid var(--rule);
+  padding: 10px 18px;
+}
+.cohorts strong,
+.ink {
+  font: 600 26px/1 Pen;
+  color: var(--blue);
+}
+.cohorts button:last-child {
+  margin-left: auto;
+  border: none;
+  color: var(--accent);
+}
+.cohorts button:hover,
+.halves button:hover,
+.week button:hover,
+.faculty article button:hover,
+.period:hover,
+.class-spread .register-lines button:hover {
+  background: #e8dfcb;
+}
+.cohorts .chosen,
+.halves .chosen {
+  background: #f0dfc9;
+  box-shadow: inset 0 -3px var(--accent);
+}
+.class-spread {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 6%;
+}
+.class-spread aside {
+  border-left: 1px solid var(--red);
+  padding-left: 12%;
+}
+.class-spread .actions {
+  margin-top: 22px;
+  color: var(--accent);
+}
+.class-spread h3 {
+  margin-top: 36px;
+}
+.class-spread aside button.primary,
+.class-spread aside .link {
+  margin-top: 22px;
+}
+.period {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.period small {
+  margin-top: 4px;
+}
+.empty {
+  padding-left: 50px;
+}
+.faculty article {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2fr 1fr 2fr;
+  border-top: 1px solid var(--rule);
+  padding: 22px 0;
+  gap: 16px;
+}
+.faculty article button {
+  font: 600 24px Pen;
+  color: var(--blue);
+  margin-right: 15px;
+}
+.faculty p {
+  margin: 28px 0;
+}
+.halves {
+  border: 1px solid var(--rule);
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: 2px solid;
+  margin-top: 22px;
+}
+.week section {
+  min-width: 0;
+  border-left: 1px solid var(--rule);
+  display: grid;
+  grid-template-rows: auto repeat(8, 1fr);
+}
+.week section:first-child {
+  border: 0;
+}
+.week h3 {
+  font-size: 15px;
+  padding: 12px 0;
+  text-align: center;
+  border-bottom: 1px solid var(--red);
+}
+.week button {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: 9px 10px;
+  text-align: left;
+  gap: 2px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.week strong {
+  font: 600 24px/1 Pen;
+  color: var(--blue);
+}
+.week button span,
+.week button small {
+  font-size: 13px;
+  font-weight: 500;
+}
+.week button small {
+  font: 12px Type;
+}
+.week button i {
+  align-self: center;
+  opacity: 0.5;
+}
+.journal-form label {
+  display: block;
+  margin-bottom: 8px;
+}
+.journal-form input:not([type='checkbox']),
+.journal-form select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.journal-form output {
+  color: #a23426;
+}
+.journal-form button:not(.primary) {
+  padding: 6px 0;
+}
+.v21 dialog .period + .link {
+  margin: 20px 0;
+}
+@media (max-width: 950px) {
+  .binding .cloth {
+    max-height: none;
+    overflow: visible;
+    gap: 10px;
+  }
+  .binding .cloth nav {
+    justify-content: space-between;
+    gap: 17px;
+  }
+  .binding .cloth nav button:first-child {
+    display: flex;
+  }
+  .binding .cloth nav button {
+    padding: 5px;
+  }
+  .class-spread {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 4%;
+  }
+  .class-spread aside {
+    padding-left: 7%;
+  }
+}
+@media (max-width: 745px) {
+  .binding .cloth nav {
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+  }
+  .binding .cloth nav button {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .book-page {
+    padding: 20px 4%;
+  }
+  .book-page h1 {
+    font-size: 34px;
+  }
+  .book-page h2 {
+    font-size: 26px;
+  }
+  .cohorts {
+    margin: 18px 0;
+  }
+  .cohorts button,
+  .halves button {
+    padding: 8px 10px;
+  }
+  .cohorts small {
+    font-size: 12px;
+  }
+  .class-spread,
+  .faculty article,
+  .week {
+    display: block;
+  }
+  .class-spread aside {
+    border: 0;
+    padding: 16px 0;
+  }
+  .class-spread .actions {
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .week section {
+    border: 0;
+    display: block;
+  }
+  .week h3 {
+    text-align: left;
+    font-size: 18px;
+    margin-top: 15px;
+  }
+  .week button {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    justify-content: flex-start;
+  }
+  .week button span {
+    margin-left: auto;
+    width: 32%;
+  }
+  .week strong {
+    font-size: 21px;
+  }
+  .book-page select {
+    font-size: 14px;
+  }
+}

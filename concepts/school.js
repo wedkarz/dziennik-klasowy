@@ -186,34 +186,42 @@ let y = 1997,
 const threads = new Map()
 const icon = (k) => `<i aria-hidden="true" class="ph ph-${k}"></i>`
 const b = (act, label, cls = '', alt = '') =>
-  `<button data-a="${act}" class="${cls}" ${alt ? 'aria-label="' + alt + '"' : ''}>${label}</button>`
+  `<button type="button" data-a="${act}" class="${cls}" ${alt ? 'aria-label="' + alt + '"' : ''}>${label}</button>`
 const pic = (key, alt = '') =>
   `<img src="${key === 'class' ? '../public/class.jpg' : key.startsWith('blob:') ? key : 'assets/' + key + '.jpg'}" alt="${alt}">`
 const person = (i) =>
   people[i].key ? pic(people[i].key) : `<em>${people[i].name.slice(0, 1)}</em>`
 const row = (a, z) => `<div class="row">${a}${z}</div>`
 const label = (i = c, t = y) =>
-  ['I', 'II', 'III', 'IV'][t + 4 - classes[i].end] + ' ' + classes[i].letter
+  grades[t - (classes[i].start ?? classes[i].end - 4)] + ' ' + classes[i].letter
 const available = (t) =>
   classes
     .map((_, i) => i)
-    .filter((i) => classes[i].end > t && classes[i].end <= t + 4)
+    .filter(
+      (i) =>
+        classes[i].end > t && (classes[i].start ?? classes[i].end - 4) <= t,
+    )
 const inYear = (a, t = y) => a[2] <= t && t <= a[3]
 const active = (t = y) =>
   groups.map((_, i) => i).filter((i) => inYear(groups[i], t))
 const tutors = new Map()
-const tutor = (i) => staff[tutors.get(y + '-' + i) ?? i][0]
+const tutor = (i) =>
+  staff[d === 21 ? teacherAt(i) : (tutors.get(y + '-' + i) ?? i)]?.[0] ??
+  'Nie wybrano'
 const changeTutor = () =>
   '<label>Wychowawca klasy ' +
   label() +
   ' <select data-side="tutor">' +
+  (d === 21 ? '<option value="-1">Nie wybrano</option>' : '') +
   staff
     .map((a, i) =>
       inYear(a)
         ? '<option value="' +
           i +
           '" ' +
-          (a[0] === tutor(c) ? 'selected' : '') +
+          ((d === 21 ? i === teacherAt(c) : a[0] === tutor(c))
+            ? 'selected'
+            : '') +
           '>' +
           a[0] +
           '</option>'
@@ -307,33 +315,35 @@ function roomName(k) {
   if (k.startsWith('p')) return records[+k.slice(1)][3]
   return rooms().find((a) => a[0] === k)?.[1]
 }
-const roomKey = (k) => (k.startsWith('u') ? k : y + '-' + k)
+const roomKey = (k) =>
+  k.startsWith('u') || (d === 21 && k.startsWith('c')) ? k : y + '-' + k
 function talk(k) {
   const [kind, ...num] = k,
     i = Number(num.join('')),
     group = kind === 'g',
     dm = kind === 'u',
     ids = group ? groups[i][4] : kind === 'c' ? classes[i].ids : [1, 2, 4]
-  const seed = dm
-    ? []
-    : group && i >= 4
-      ? [[ids[0], groups[i][5]]]
-      : [
-          [
-            ids[0],
-            group
-              ? groups[i][5]
-              : kind === 'p'
-                ? 'Mam jeszcze odbitkę w domu!'
-                : 'Macie jeszcze zdjęcia z tego roku?',
-          ],
-          [
-            ids[1] ?? 0,
-            group && i === 0
-              ? 'Pierwszą piosenkę puściliśmy dwa razy, bo zacięła się kaseta.'
-              : 'Zerknę do albumu po południu.',
-          ],
-        ]
+  const seed =
+    dm || !ids.length
+      ? []
+      : group && i >= 4
+        ? [[ids[0], groups[i][5]]]
+        : [
+            [
+              ids[0],
+              group
+                ? groups[i][5]
+                : kind === 'p'
+                  ? 'Mam jeszcze odbitkę w domu!'
+                  : 'Macie jeszcze zdjęcia z tego roku?',
+            ],
+            [
+              ids[1] ?? 0,
+              group && i === 0
+                ? 'Pierwszą piosenkę puściliśmy dwa razy, bo zacięła się kaseta.'
+                : 'Zerknę do albumu po południu.',
+            ],
+          ]
   const msgs = [...seed, ...(threads.get(roomKey(k)) || [])]
   return `<section class="talk"><h2>${roomName(k)}</h2><small>${dm ? 'Rozmowa prywatna' : term(y) + ' · ' + (group ? 'Grupa międzyklasowa' : school)}</small>
  ${group ? b('members:' + i, faces(ids) + 'Skład grupy', 'link') : ''}
@@ -447,6 +457,7 @@ const views = [
   },
 ]
 function render() {
+  if (d === 21) updateHistory()
   main.innerHTML = d === 21 ? registerView(list()) : views[d - 11](list())
   bottom()
 }
@@ -457,6 +468,10 @@ function bottom() {
 }
 function setYear(t) {
   y = t
+  if (d === 21) {
+    at = t + '-10-01'
+    half = 1
+  }
   slide = place = 0
   room = 'g' + active()[0]
   if (!available(y).includes(c)) c = 0
@@ -477,6 +492,7 @@ const editor = (type, title, fields) =>
 function handle(action) {
   const [a, k, arg] = action.split(':'),
     i = +k
+  if (d === 21 && historyAction(a, k, arg)) return
   switch (a) {
     case 'close':
       dialog.close()
@@ -649,7 +665,9 @@ function handle(action) {
                 person(j) +
                   people[j].name +
                   ' · ' +
-                  label(classes.findIndex((a) => a.ids.includes(j))),
+                  (d === 21 && !here(j)
+                    ? 'Poza szkołą'
+                    : label(classes.findIndex((a) => a.ids.includes(j)))),
                 'student',
               ),
             )
@@ -706,11 +724,12 @@ document.onclick = (e) => {
   if (el) handle(el.dataset.a)
 }
 document.onchange = (e) => {
+  if (d === 21) journalChange(e.target)
   if (!e.target.dataset.side) return
   if (e.target.dataset.side === 'tutor') {
     tutors.set(y + '-' + c, +e.target.value)
     render()
-    handle('classes')
+    if (d !== 21) handle('classes')
     return
   }
   if (e.target.dataset.side === 'other') {
@@ -756,6 +775,7 @@ document.onsubmit = (e) => {
       ?.focus()
     return
   }
+  if (d === 21 && saveJournal(form, fd)) return
   const name = safe(fd.get('name'))
   if (!name) return
   let next
@@ -795,5 +815,9 @@ document.onsubmit = (e) => {
   }
   render()
   handle(next)
+}
+if (d === 21) {
+  menu.splice(4, 0, ['plan', 'calendar-blank', 'Plan lekcji'])
+  initialiseHistory()
 }
 render()
