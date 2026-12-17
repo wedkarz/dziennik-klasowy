@@ -15,6 +15,12 @@ Daty oznaczają stan opisany w publikacji. Wypowiedzi przedstawicieli podane prz
 | 30 września – listopad 2010, wysoka | Wcześniej kręgi zainteresowań tworzyły fikcyjne szkoły i profile. Rzeczniczka wyjaśniła cel odrębnych grup przy [pierwszych zaproszeniach do testów](https://www.wirtualnemedia.pl/nk-pl-testowo-udostepnia-grupy-tematyczne-wideo,7172870559901825a). [Opis z 23 listopada](https://www.wirtualnemedia.pl/80-tys-grup-na-nk-pl-beda-opcje-dla-firm,7172861992900225a) datuje betę na początek października. Do grupy otwartej można było dołączyć, w zamkniętej wniosek zatwierdzał założyciel, prywatna wymagała jego zaproszenia i znikała z przeglądania oraz profili. Członkowie dyskutowali i wymieniali zdjęcia. [W lipcu 2011 rzeczniczka potwierdziła](https://www.wirtualnemedia.pl/nk-pl-zmienia-regulamin-ze-wzgledu-na-grupy-giodo-i-uokik,7172677340214913a) włączenie zasad grup do regulaminu. |
 | Maj 2011, wysoka dla testowanych profili | [Verónica Donoso, raport z bezpośrednich testów NK, s. 55–56](https://lirias.kuleuven.be/server/api/core/bitstreams/3a7c3c22-0315-4e47-86bc-7955cc0da12f/content#page=55) potwierdza, że właściciel profilu mógł usunąć komentarz gościa i odpiąć własne oznaczenie ze zdjęcia. Testujący nie odnaleźli deklarowanej opcji usuwania postów na forach. Zakres kontroli zależał od miejsca publikacji. |
 
+### Poczta i rozmowa na żywo
+
+[Poradnik z widokami serwisu, s. 7–8](https://pbp.womczest.edu.pl/new/wp-content/uploads/2013/09/webowa_biblioteka_informatyka_facebook_nasza_klasa_i_inne.pdf#page=7) opisuje osobną skrzynkę. Nadawca rozpoczynał nową wiadomość, wyszukiwał adresata w polu odbiorcy i mógł wysłać do 4000 znaków. Odbiorca widział liczbę przy skrzynce. To inny przebieg niż wybór dostępnego znajomego na belce NKtalk. Dobrze udokumentowany jest sam interfejs poczty. Nie ustalono, czy obie formy kontaktu współdzieliły historię.
+
+W Dzienniku warto utrzymać jedną historię prywatnej rozmowy, ale umożliwić dwa sposoby korzystania. Pełna strona służy powrotom po latach i wyszukaniu dawnej wiadomości, a małe okno mogłoby służyć do konsultowania tego, kto jest na aktualnie oglądanym zdjęciu. To propozycja dalszych prac.
+
 ## Dziennik Klasowy i kolejność prac
 
 Porównanie dotyczy kodu aplikacji przed zmianami w tej iteracji. Poniższe decyzje i testy są propozycją dla Dziennika. Nie zakładamy, że NK miała identyczne reguły.

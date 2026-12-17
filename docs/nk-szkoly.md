@@ -13,6 +13,12 @@
 | 6 stycznia 2008, [„Wieczna klasa, czyli nasza klasa!”, szkolna gazeta „Lesser”](https://www.lo.tarnobrzeg.pl/lesser/artykuly/wieczna-klasa-czyli-nasza-klasa) | Użytkowniczka opisuje samodzielny zapis do szkoły i klasy w roli ucznia, gościa lub nauczyciela. Imiona i nazwiska pomagały rozpoznać ludzi. Zaproszenie do znajomych, blokowanie i korespondencja prywatna były osobnymi czynnościami. | Wysoka dla ról. Datę podaje nagłówek artykułu, wcześniejszy [audyt](nasza-klasa.md) przypisał tę relację do 2007 r. |
 | [WP, „Co się stanie z naszą klasą?”](https://wiadomosci.wp.pl/co-sie-stanie-z-nasza-klasa-6108683582796929a) | Użytkownicy uzupełniali katalog szkół i uczelni. W klasie można było spotkać osoby, które dotarły do niej wcześniej. | Dodatkowe potwierdzenie rozbudowy katalogu przez społeczność. |
 
+## Jak wybierano oddział bez pamiętania jego litery
+
+[Poradnik Jadwigi Pawluk ze zrzutami, s. 5–6](https://pbp.womczest.edu.pl/new/wp-content/uploads/2013/09/webowa_biblioteka_informatyka_facebook_nasza_klasa_i_inne.pdf#page=5) pokazuje dwie drogi w późniejszym NK. Pierwsza prowadziła przez nazwę szkoły i miejscowość wpisane w formularz. Druga zaczynała się na mapie Polski i pozwalała przejść od województwa do miasta. Następnie wybierało się typ placówki, szkołę i klasę. W rozpoznaniu oddziału pomagały **lata jego istnienia i wychowawca**. Po wybraniu jednej z trzech ról następowało osobne potwierdzenie zapisu. Pewność wysoka dla opisanej wersji. Brak dowodu, że ten sam ekran istniał w dniu startu serwisu.
+
+W Dzienniku lata można pokazać wszystkim szukającym. Dzisiejszy odczyt kadry jest ograniczony do członków klasy. Wskazówka z nazwiskiem wychowawcy przed dołączeniem wymagałaby oddzielnej decyzji o widoczności. Warto zbadać, czy zamiast odsłaniać nazwiska wystarczy profil oddziału, np. matematyczno-fizyczny, wraz z rokiem i literą.
+
 **Trwałość klasy** wynika z połączenia profilu oddziału, archiwalnych zdjęć i możliwości późniejszego dołączenia. Źródła nie rozstrzygają, co działo się po odejściu ostatniego członka. Nie potwierdzają też dokładnego układu listy uczniów, numerów w dzienniku, osobnych uprawnień wychowawcy ani sposobu przekazywania administracji. Wzmianka o administratorach portalu w „Lesserze” dotyczy obsługi serwerów. Poniższe decyzje o prezentacji i zarządzaniu są propozycjami dla Dziennika.
 
 ## Stan kodu i decyzje
