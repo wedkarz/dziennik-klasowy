@@ -126,23 +126,26 @@ function activity() {
         '</a>',
     )
     .join('')
-  const count = db.notices.filter((n) => !n.seen).length
-  const entries = db.notices
-    .slice(0, 30)
-    .map(
-      (n) =>
-        '<a class="entry" href="#' +
-        esc(n.path) +
-        '">' +
-        (!n.seen ? '● ' : '') +
-        esc(n.body) +
-        ' · ' +
-        esc(person(n.actor)?.name || 'Dziennik') +
-        '<small>' +
-        date(n.created) +
-        '</small></a>',
-    )
-    .join('')
+  const markBatch = (batch, label) => {
+    const ids = batch.filter((n) => !n.seen).map((n) => n.id)
+    return ids.length
+      ? form('mark', label + ' (' + ids.length + ')', { ids })
+      : ''
+  }
+  const entries = db.notices.map(
+    (n) =>
+      '<a class="entry" href="#' +
+      esc(n.path) +
+      '">' +
+      (!n.seen ? '● ' : '') +
+      esc(n.body) +
+      ' · ' +
+      esc(person(n.actor)?.name || 'Dziennik') +
+      '<small>' +
+      date(n.created) +
+      '</small></a>' +
+      (n.seen ? '' : form('mark', 'Oznacz jako przeczytane', { ids: [n.id] })),
+  )
   const unread = db.unread
     .map(
       (r) =>
@@ -160,9 +163,20 @@ function activity() {
     )
     .join('')
   return (
-    title('Aktualności', count ? form('mark', 'Oznacz jako przeczytane') : '') +
-    (reminders + unread + entries ||
-      '<p>Dołącz do klasy, aby śledzić nowe zdjęcia i dyskusje.</p>')
+    title(
+      'Aktualności',
+      markBatch(db.notices.slice(0, 30), 'Oznacz najnowsze jako przeczytane'),
+    ) +
+    (reminders +
+      unread +
+      entries.slice(0, 30).join('') +
+      (entries.length > 30
+        ? panel(
+            'Starsze powiadomienia',
+            markBatch(db.notices.slice(30), 'Oznacz starsze jako przeczytane') +
+              entries.slice(30).join(''),
+          )
+        : '') || '<p>Dołącz do klasy, aby śledzić nowe zdjęcia i dyskusje.</p>')
   )
 }
 function report(kind, target) {
@@ -323,7 +337,7 @@ function userCard(u) {
   return card(
     'user/' + u.id,
     'people',
-    esc(u.name) + (u.seen > Date.now() - 120000 ? ' · online' : ''),
+    esc(u.name) + (u.nickname ? ' „'+esc(u.nickname)+'”' : '') + (u.seen > Date.now() - 120000 ? ' · online' : ''),
     group
       ? school(group.school).city + ' · ' + group.name + ' · ' + group.end
       : '',
@@ -469,7 +483,13 @@ function discussion(scope, id) {
         '/' +
         topic.target +
         '">← Forum</a>' +
-        title(esc(topic.title)) +
+        title(
+          esc(topic.title),
+          form('watchTopic', topic.watching ? 'Wycisz wątek' : 'Obserwuj wątek', {
+            target: id,
+            mode: topic.watching ? 'mute' : 'follow',
+          }),
+        ) +
         '<p class="text">' +
         esc(topic.body) +
         '</p>'
@@ -497,7 +517,7 @@ function discussion(scope, id) {
           '</small><p class="text">' +
           esc(p.body) +
           '</p>' +
-          (p.uid === db.uid
+          (p.uid === db.uid || (scope === 'profile' && id === db.uid)
             ? form(
                 'deletePost',
                 'Usuń',
@@ -505,23 +525,51 @@ function discussion(scope, id) {
                 '',
                 'Usunąć wpis wraz z odpowiedziami?',
               )
-            : report('post', p.id)) +
+            : '') +
+          (p.uid !== db.uid ? report('post', p.id) : '') +
           '</article>',
       )
       .join('')
   )
 }
 
+function photoNavigation(p) {
+  const album = db.albums.find((a) => a.id === p.album)
+  const back = album?.event
+    ? 'event/' + album.event
+    : p.cid
+      ? 'class/' + p.cid
+      : p.school
+        ? 'school/' + p.school
+        : 'user/' + p.uid
+  const list = db.photos.filter(
+    (other) =>
+      other.album === p.album &&
+      other.cid === p.cid &&
+      other.school === p.school &&
+      (p.cid || p.school || other.uid === p.uid),
+  )
+  const index = list.findIndex((other) => other.id === p.id)
+  const link = (photo, label) =>
+    photo ? `<a href="#photo/${photo.id}">${label}</a>` : ''
+  return (
+    `<a href="#${back}">← ${album?.event ? 'Zjazd' : 'Galeria'}</a>` +
+    (album ? ' · ' + esc(album.name) : '') +
+    (list.length > 1
+      ? `<nav class="photo-nav" aria-label="Zdjęcia w galerii">
+          ${link(list[index - 1], '← Poprzednie')}
+          <span>${index + 1} z ${list.length}</span>
+          ${link(list[index + 1], 'Następne →')}
+        </nav>`
+      : '')
+  )
+}
 function photoPage(p) {
   const id = p.id
-  const back = p.cid
-    ? 'class/' + p.cid
-    : p.school
-      ? 'school/' + p.school
-      : 'user/' + p.uid
   const own = p.uid === db.uid
+  const tagName = (t) => esc(t.label || person(t.target)?.name || 'Osoba')
   const tags = db.tags
-    .map((t) => {
+    .map((t, i) => {
       const data = { id, tag: t.id }
       const name = t.target
         ? '<a href="#user/' +
@@ -531,7 +579,8 @@ function photoPage(p) {
           '</a>'
         : esc(t.label)
       return (
-        '<article>' +
+        `<article id="tag-${t.id}" class="photo-person">
+          <button type="button" data-locate="pin-${t.id}" aria-label="Pokaż na zdjęciu — ${tagName(t)}">${i + 1}</button> ` +
         name +
         (!t.accepted ? ' · czeka na potwierdzenie' : '') +
         (!t.accepted && t.target === db.uid
@@ -551,28 +600,36 @@ function photoPage(p) {
       (p.cid && joined(p.cid, u.id)),
   )
   return (
-    '<a href="#' +
-    back +
-    '">← Galeria</a>' +
+    photoNavigation(p) +
     title(esc(p.title) + ' · ' + p.year) +
+    (db.tags.length
+      ? '<button id="toggle-pins" type="button" aria-expanded="true" aria-controls="pins">Ukryj pinezki</button>'
+      : '') +
     '<div class="picture"><img id="picture" class="large" src="/photo/' +
     id +
     '" alt="' +
     esc(p.title) +
     '">' +
+    '<div id="pins">' +
     db.tags
       .map(
-        (t) =>
-          '<span class="pin" data-x="' +
-          t.x +
-          '" data-y="' +
-          t.y +
-          '">' +
-          esc(t.label || person(t.target)?.name || 'Osoba') +
-          '</span>',
+        (t, i) =>
+          `<button type="button" id="pin-${t.id}" class="pin" data-locate="tag-${t.id}" data-x="${t.x}" data-y="${t.y}" title="${tagName(t)}" aria-label="${i + 1}. ${tagName(t)}">${i + 1}</button>`,
       )
       .join('') +
-    '</div>' +
+    '</div></div>' +
+    (own
+      ? panel(
+          'Popraw podpis i rok',
+          form(
+            'editPhoto',
+            'Zapisz',
+            { id },
+            input('title', 'Podpis', 'text', `required value="${esc(p.title)}"`) +
+              year('year', 'Rok wykonania', p.year),
+          ),
+        )
+      : '') +
     (own && !p.cid && !p.school
       ? form('portrait', 'Ustaw jako współczesne', { id }) +
         form('portrait', 'Ustaw jako szkolne', { id, childhood: true })
@@ -690,7 +747,7 @@ function profile(u) {
   const own = u.id === db.uid
   return (
     title(
-      esc(u.name) + (u.seen > Date.now() - 120000 ? ' · online' : ''),
+      esc(u.name) + (u.nickname ? ' „'+esc(u.nickname)+'”' : '') + (u.seen > Date.now() - 120000 ? ' · online' : ''),
       own ? '' : `<a class="btn" href="#dm/${u.id}">Napisz wiadomość</a>`,
     ) +
     (own
@@ -745,6 +802,41 @@ function profile(u) {
     )
   )
 }
+function schoolClasses(id) {
+  const groups = new Map()
+  for (const c of db.classes) {
+    if (c.school !== id) continue
+    if (!groups.has(c.end)) groups.set(c.end, [])
+    groups.get(c.end).push(c)
+  }
+  const heading = title('Klasy', button('class', '+ Dodaj klasę', id))
+  if (!groups.size) return heading + '<p>Załóż pierwszą klasę w tej szkole.</p>'
+  const years = [...groups.keys()].sort((a, b) => b - a)
+  return (
+    heading +
+    '<label class="school-year">Rok ukończenia szkoły<select id="school-year">' +
+    '<option value="">Wszystkie roczniki</option>' +
+    years.map((end) => `<option>${end}</option>`).join('') +
+    '</select></label>' +
+    years
+      .map((end) => {
+        const classes = groups
+          .get(end)
+          .sort(
+            (a, b) =>
+              a.name.localeCompare(b.name, 'pl', { numeric: true }) ||
+              a.start - b.start,
+          )
+        return `<section class="cohort" data-year="${end}"><h3>Rocznik ${end}</h3>${grid(classes.map(classCard))}</section>`
+      })
+      .join('')
+  )
+}
+document.addEventListener('change', ({ target }) => {
+  if (target.id !== 'school-year') return
+  for (const section of document.querySelectorAll('.cohort'))
+    section.hidden = !!target.value && target.value !== section.dataset.year
+})
 function details(s) {
   return (
     title(esc(s.name)) +
@@ -761,13 +853,9 @@ function details(s) {
         esc(s.rspo) +
         ' · <a class="link" href="https://rspo.gov.pl/">Rejestr szkół</a></p>'
       : '') +
+    schoolClasses(s.id) +
     timeline('school', s.id) +
     schoolTools(s) +
-    title('Klasy', button('class', '+ Dodaj klasę', s.id)) +
-    grid(
-      db.classes.filter((c) => c.school === s.id).map(classCard),
-      'Załóż pierwszą klasę w tej szkole.',
-    ) +
     album(
       db.photos.filter((p) => p.school === s.id),
       'building',
@@ -903,6 +991,41 @@ function meetings(cid) {
     )
   )
 }
+function classRegister(cid) {
+  const roles = new Map(
+    db.members.filter((m) => m.cid === cid).map((m) => [m.uid, m.role]),
+  )
+  const surname = (u) => u.name.trim().split(/\s+/).at(-1)
+  const people = db.users
+    .filter((u) => roles.has(u.id))
+    .sort(
+      (a, b) =>
+        surname(a).localeCompare(surname(b), 'pl') ||
+        a.name.localeCompare(b.name, 'pl'),
+    )
+  const sections = [
+    ['Uczeń', 'Uczniowie i absolwenci'],
+    ['Nauczyciel', 'Nauczyciele w klasie'],
+    ['Gość', 'Goście'],
+  ]
+  return (
+    title('Osoby w klasie') +
+    sections
+      .map(([role, label]) => {
+        const group = people.filter((u) => roles.get(u.id) === role)
+        if (!group.length) return ''
+        return `<section class="register"><h3>${label} (${group.length})</h3><ol>${group
+          .map((u) => {
+            const photo =
+              db.photos.find((p) => p.id === u.avatar) ||
+              db.photos.find((p) => !p.cid && !p.school && p.uid === u.id)
+            return `<li><a href="#user/${u.id}">${photo ? `<img loading="lazy" src="/photo/${photo.id}" alt="">` : icon('people')}<div><h4>${esc(u.name)}</h4>${u.former ? `<small>Dawniej ${esc(u.former)}</small>` : ''}</div>${u.seen > Date.now() - 120000 ? '<small>online</small>' : ''}</a></li>`
+          })
+          .join('')}</ol></section>`
+      })
+      .join('')
+  )
+}
 function classroom(c) {
   let html =
     `<a href="#school/${c.school}">${esc(school(c.school).name)} →</a>` +
@@ -926,18 +1049,7 @@ function classroom(c) {
     html +
     classTools(c) +
     timeline('class', c.id) +
-    title('Osoby w klasie') +
-    grid(
-      db.users
-        .filter((u) => joined(c.id, u.id))
-        .map(
-          (u) =>
-            '<div>' +
-            userCard(u) +
-            esc(db.members.find((m) => m.uid === u.id && m.cid === c.id).role) +
-            '</div>',
-        ),
-    ) +
+    classRegister(c.id) +
     title('Nauczyciele', button('teacher', '+ Dodaj nauczyciela', c.id)) +
     grid(
       db.teachers.filter((t) => t.cid === c.id).map(teacherCard),
@@ -1112,8 +1224,8 @@ async function render() {
       body += discussion(page === 'user' ? 'profile' : page, id)
     main.innerHTML = `<section class="wrap page">${body || 'Nie znaleziono strony.'}</section>`
     for (const pin of document.querySelectorAll('.pin')) {
-      pin.style.left = pin.dataset.x + '%'
-      pin.style.top = pin.dataset.y + '%'
+      pin.style.left = `clamp(16px, ${pin.dataset.x}%, 100% - 16px)`
+      pin.style.top = `clamp(16px, ${pin.dataset.y}%, 100% - 16px)`
     }
   } catch (error) {
     notify(error.message)
@@ -1341,6 +1453,7 @@ function editor(action, id) {
       Object.entries({
         name: 'Imię i nazwisko',
         former: 'Dawne nazwisko',
+        nickname: 'Szkolny pseudonim (opcjonalnie, do 60 znaków)',
         hometown: 'Skąd pochodzę',
         city: 'Mieszkam w',
         bio: 'O mnie',
@@ -1355,7 +1468,13 @@ function editor(action, id) {
           'Widoczność profilu',
           { members: 'Zalogowani', friends: 'Znajomi', private: 'Tylko ja' },
           me.privacy,
-        ),
+        ) +
+        select(
+          'searchable',
+          'Pokazuj mnie w wyszukiwarce osób',
+          { yes: 'Tak', no: 'Nie' },
+          db.searchable ? 'yes' : 'no',
+        ) + '<small>Wyłączenie wyszukiwania pozostawia wpisy na listach szkoły i klasy zgodnie z widocznością profilu.</small>',
     ],
     erase: [
       'Usunąć konto?',
@@ -1411,7 +1530,7 @@ function editor(action, id) {
       `<label>Szkoła<select name="school">${db.schools.map((s) => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${esc(s.city)} · ${esc(s.name)} · ${esc(s.address)}</option>`).join('')}</select></label>` +
         input('name', 'Oznaczenie klasy, np. IV B') +
         year('start', 'Rok rozpoczęcia') +
-        year('end', 'Rok zakończenia') +
+        year('end', 'Rok zakończenia', $('#school-year')?.value) +
         roleField() +
         select('mode', 'Dostęp', modes, 'moderated'),
     ],
@@ -1465,7 +1584,22 @@ function editor(action, id) {
     `<h2>${heading}</h2>${['login', 'register'].includes(action) ? db.providers.map((key) => '<a class="identity-provider" href="/auth/' + key + '">Kontynuuj z ' + (key === 'google' ? 'Google' : 'Facebookiem') + '</a>').join('') : ''}<form data-form="${action}" data-id="${id}">${fields}<p role="status"></p><button>${submit}</button></form>${other}`,
   )
 }
+function showPins(visible) {
+  $('#pins').hidden = !visible
+  const toggle = $('#toggle-pins')
+  toggle.setAttribute('aria-expanded', String(visible))
+  toggle.textContent = visible ? 'Ukryj pinezki' : 'Pokaż pinezki'
+}
 document.onclick = async (e) => {
+  if (e.target.id === 'toggle-pins') return showPins($('#pins').hidden)
+  if (e.target.dataset.locate) {
+    showPins(true)
+    const target = document.getElementById(e.target.dataset.locate)
+    const button = target.querySelector('[data-locate]') || target
+    button.focus({ preventScroll: true })
+    target.scrollIntoView({ block: 'center' })
+    return
+  }
   if (e.target.id === 'picture' && db.uid) {
     const img = e.target
     const x = Math.round((100 * e.offsetX) / img.clientWidth),

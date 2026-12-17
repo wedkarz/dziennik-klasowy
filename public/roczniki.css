@@ -1,0 +1,46 @@
+.school-year {
+  max-width: 20rem;
+}
+.cohort,
+.register {
+  margin-block: 1.5rem;
+}
+.register ol {
+  margin: 0;
+  padding-left: 3rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.register li::marker {
+  font-variant-numeric: tabular-nums;
+  color: #647184;
+}
+.register li + li {
+  border-top: 1px solid var(--line);
+}
+.register a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem;
+  border-left: 1px solid #eacac4;
+}
+.register a:hover {
+  background: var(--cream);
+}
+.register h4 {
+  margin: 0;
+}
+.register img,
+.register svg {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.register a > small {
+  margin-left: auto;
+  color: #27604a;
+}

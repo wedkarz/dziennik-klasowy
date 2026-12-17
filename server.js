@@ -213,7 +213,7 @@ async function api(action, b, token, res) {
     return one('SELECT data FROM photos WHERE id=?', photo.id).data
   }
   check(uid, 'Zaloguj się.', 401)
-  if (action === 'mark') return mark(uid)
+  if (action === 'mark') return mark(uid, b.ids, check)
   const school = b.school ? number('school') : null
   const cid = b.cid ? number('cid') : null
   const recipient = b.recipient ? number('recipient') : null
@@ -244,15 +244,21 @@ async function api(action, b, token, res) {
     ].includes(action)
   )
     return transaction(() => community(ctx))
-  if (['post', 'deletePost'].includes(action))
+  if (['post', 'deletePost', 'watchTopic'].includes(action))
     return transaction(() => post(ctx))
   if (['queue', 'report', 'review', 'restoreUser'].includes(action))
     return transaction(() => moderate(ctx))
   if (cid) check(member(uid, cid), 'Dołącz do klasy.', 403)
   if (
-    ['album', 'upload', 'portrait', 'tag', 'tagDecision', 'remove'].includes(
-      action,
-    )
+    [
+      'album',
+      'editPhoto',
+      'upload',
+      'portrait',
+      'tag',
+      'tagDecision',
+      'remove',
+    ].includes(action)
   ) {
     const data =
       action === 'upload'
@@ -267,6 +273,8 @@ async function api(action, b, token, res) {
 const files = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/roczniki.css': ['roczniki.css', 'text/css'],
+  '/album.css': ['album.css', 'text/css'],
   '/style.css': ['style.css', 'text/css'],
   '/class.jpg': ['class.jpg', 'image/jpeg'],
 }

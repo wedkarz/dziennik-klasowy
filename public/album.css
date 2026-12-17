@@ -1,0 +1,35 @@
+.photo-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+#toggle-pins {
+  margin-bottom: 0.6rem;
+}
+.picture .pin,
+.photo-person button[data-locate] {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  background: var(--ink);
+  box-shadow: 0 1px 5px #0005;
+  font-size: 14px;
+  pointer-events: auto;
+}
+.picture .pin {
+  transform: translate(-50%, -50%);
+}
+.picture .pin:focus,
+.photo-person button[data-locate]:focus {
+  outline: 3px solid #d15c00;
+  z-index: 1;
+}
+.photo-person:focus-within {
+  outline: 2px solid var(--ink);
+}

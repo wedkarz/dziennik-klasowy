@@ -291,3 +291,48 @@ test('Przekazanie administracji i odwołanie dostępu do archiwum', async () => 
   await b('exclude', { cid, target: first.id })
   await a('chat', { cid, after: 0 }, 403)
 })
+
+test('Szkolny pseudonim, sama szkoła i niezależna widoczność w wynikach', async () => {
+  const author = browser(),
+    visitor = browser()
+  const { id } = await author('register', {
+    name: 'Anna',
+    email: 'anna-discovery@example.org',
+    password: 'test-password',
+  })
+  await visitor('register', {
+    name: 'Piotr',
+    email: 'piotr-discovery@example.org',
+    password: 'test-password',
+  })
+  const { id: school } = await author('school', {
+    name: 'Kopernik',
+    city: 'Łódź',
+    address: 'Parkowa 1',
+  })
+  await author('alumni', { school })
+  const profile = {
+    name: 'Anna',
+    nickname: 'Sówka',
+    former: 'Kowal',
+    privacy: 'members',
+  }
+  await author('edit', profile)
+  const search = async (q, page = 'people') =>
+    (await visitor('state', { page, q })).results.users.includes(id)
+  assert.ok(await search('sowka kopernik lodz Kowal'))
+  assert.equal(await search('anna-discovery@example.org'), false)
+  await author('edit', { ...profile, searchable: 'no' })
+  await author('edit', profile)
+  assert.equal((await author('state')).searchable, false)
+  assert.equal(await search('sowka kopernik', 'search'), false)
+  assert.equal(await search(''), false)
+  const roster = await visitor('state', { page: 'school', id: school })
+  assert.ok(roster.alumni.some((a) => a.uid === id))
+  await author('edit', { ...profile, searchable: 'yes', privacy: 'private' })
+  assert.equal(await search('sowka'), false)
+  await author('edit', { ...profile, searchable: 'yes' })
+  assert.ok(await search('sowka'))
+  await visitor('relate', { target: id, op: 'block' })
+  assert.equal(await search('sowka'), false)
+})
