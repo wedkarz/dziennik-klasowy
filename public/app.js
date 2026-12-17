@@ -706,7 +706,12 @@ function profile(u) {
           : '')) +
     (own
       ? button('edit', 'Edytuj profil', u.id) +
-        panel('Ustawienia konta', button('erase', 'Usuń konto', u.id, 'link'))
+        panel(
+          'Ustawienia konta',
+          db.hasPassword
+            ? button('erase', 'Usuń konto', u.id, 'link')
+            : button('setPassword', 'Ustaw hasło do logowania', u.id),
+        )
       : '') +
     portraits(u) +
     [
@@ -1367,12 +1372,22 @@ function editor(action, id) {
       'Nowe hasło',
       input('password', 'Hasło', 'password', 'required minlength="8"'),
     ],
+    setPassword: [
+      'Ustaw hasło',
+      input(
+        'password',
+        'Hasło',
+        'password',
+        'required minlength="8" autocomplete="new-password"',
+      ),
+      'Zapisz hasło',
+    ],
     login: [
       'Zaloguj się',
       auth,
       'Zaloguj się',
       button('register', 'Załóż konto', '', 'link') +
-        button('forgot', 'Nie pamiętam hasła', '', 'link'),
+        button('forgot', 'Ustaw lub odzyskaj hasło', '', 'link'),
     ],
     register: [
       'Załóż konto',
@@ -1447,7 +1462,7 @@ function editor(action, id) {
       year('year', 'Rok wykonania', new Date().getFullYear()),
   ]
   modal(
-    `<h2>${heading}</h2><form data-form="${action}" data-id="${id}">${fields}<p role="status"></p><button>${submit}</button></form>${other}`,
+    `<h2>${heading}</h2>${['login', 'register'].includes(action) ? db.providers.map((key) => '<a class="identity-provider" href="/auth/' + key + '">Kontynuuj z ' + (key === 'google' ? 'Google' : 'Facebookiem') + '</a>').join('') : ''}<form data-form="${action}" data-id="${id}">${fields}<p role="status"></p><button>${submit}</button></form>${other}`,
   )
 }
 document.onclick = async (e) => {

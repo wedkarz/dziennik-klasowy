@@ -660,3 +660,17 @@ a.entry small {
   display: block;
   max-height: 250px;
 }
+.identity-provider {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  text-align: center;
+  padding: 11px 16px;
+  margin: 10px 0;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.identity-provider:hover {
+  background: #edf1e9;
+}

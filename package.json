@@ -8,11 +8,12 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "test:browser": "node ops/browser.js"
+    "test:browser": "node ops/browser.js && node ops/browser-oauth.js"
   },
   "dependencies": {
     "csv-parse": "7.0.3",
     "nodemailer": "10.6.7",
+    "oauth4webapi": "3.8.9",
     "sharp": "0.35.6"
   },
   "devDependencies": {

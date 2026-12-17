@@ -1,3 +1,4 @@
+import { federation, normalizeEmail } from './lib/oauth.js'
 import { moderate } from './lib/moderation.js'
 import { events } from './lib/events.js'
 import { chat, attachment } from './lib/chat.js'
@@ -75,6 +76,31 @@ function transaction(work) {
     throw error
   }
 }
+function issueSession(id, token) {
+  const key = randomBytes(32).toString('hex')
+  run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), token)
+  run('INSERT INTO sessions VALUES(?,?,?)', key, id, Date.now() + 2592000000)
+  return (
+    'dk=' +
+    key +
+    '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' +
+    (process.env.SECURE_COOKIE || process.env.NODE_ENV === 'production'
+      ? '; Secure'
+      : '')
+  )
+}
+const sessionKey = (req) =>
+  req.headers.cookie?.match(/(?:^|; *)dk=([a-f0-9]{64})/)?.[1] || ''
+const social = federation({
+  db,
+  table: 'users',
+  origin: process.env.ORIGIN || 'http://localhost:3000',
+  home: '/',
+  create: (email, name) =>
+    run('INSERT INTO users(name,email) VALUES(?,?)', name, email)
+      .lastInsertRowid,
+  enter: (id, req) => issueSession(id, sessionKey(req)),
+})
 async function api(action, b, token, res) {
   const uid =
     one(
@@ -94,10 +120,41 @@ async function api(action, b, token, res) {
   }
   if (['edit', 'erase', 'reset', 'forgot'].includes(action))
     return account({ uid, b, field, action, check, transaction })
-  if (action === 'state') return state(uid, b)
+  if (action === 'state')
+    return {
+      ...state(uid, b),
+      providers: social.enabled,
+      hasPassword:
+        !!uid &&
+        !!one('SELECT password IS NOT NULL AS ok FROM users WHERE id=?', uid)
+          .ok,
+    }
+  if (action === 'setPassword') {
+    check(
+      uid &&
+        typeof b.password === 'string' &&
+        b.password.length >= 8 &&
+        b.password.length <= 256,
+    )
+    const salt = randomBytes(16).toString('hex')
+    const pw = await hash(b.password, salt, 64)
+    check(
+      run(
+        'UPDATE users SET password=?,salt=? WHERE id=? AND active=1 AND password IS NULL AND EXISTS (SELECT 1 FROM sessions WHERE token=? AND uid=? AND expires>?)',
+        pw,
+        salt,
+        uid,
+        token,
+        uid,
+        Date.now(),
+      ).changes,
+      'Hasło jest już ustawione lub sesja wygasła.',
+    )
+    return { message: 'Hasło ustawione.' }
+  }
   if (action === 'register' || action === 'login') {
-    const email = field('email', 254).toLowerCase()
-    check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    const email = normalizeEmail(field('email', 254))
+    check(email)
     check(
       typeof b.password === 'string' &&
         b.password.length >= 8 &&
@@ -124,6 +181,7 @@ async function api(action, b, token, res) {
     } else
       check(
         user?.active &&
+          user.password &&
           timingSafeEqual(password, user.password) &&
           one(
             'SELECT 1 FROM users WHERE id=? AND salt=? AND active=1',
@@ -132,18 +190,7 @@ async function api(action, b, token, res) {
           ),
         'Błędny e-mail lub hasło.',
       )
-    const key = randomBytes(32).toString('hex')
-    run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), token)
-    run('INSERT INTO sessions VALUES(?,?,?)', key, id, Date.now() + 2592000000)
-    res.setHeader(
-      'Set-Cookie',
-      'dk=' +
-        key +
-        '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' +
-        (process.env.SECURE_COOKIE || process.env.NODE_ENV === 'production'
-          ? '; Secure'
-          : ''),
-    )
+    res.setHeader('Set-Cookie', issueSession(id, token))
     return { id }
   }
   if (action === 'attachment') return attachment(uid, number('id'), check)
@@ -232,6 +279,7 @@ export async function handle(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     limit(req, check)
+    if (req.url.startsWith('/auth/')) return await social.handle(req, res)
     if (req.url === '/health') {
       one('SELECT id FROM users LIMIT 1')
       return res.end('ok')
@@ -273,8 +321,7 @@ export async function handle(req, res) {
       }
       check(input && typeof input === 'object')
     }
-    const token =
-      req.headers.cookie?.match(/(?:^|; *)dk=([a-f0-9]{64})/)?.[1] || ''
+    const token = sessionKey(req)
     const result = await api(
       photo ? photo[1] : req.url.slice(5),
       input,

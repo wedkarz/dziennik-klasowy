@@ -18,7 +18,7 @@ jobs:
       - run: docker compose -p dk-test up -d --wait --build app
       - run: curl -fsS http://localhost:3000/health
       - run: npx playwright install --with-deps chromium --only-shell
-      - run: node ops/browser.js
+      - run: npm run test:browser
       - run: docker compose -p dk-test exec -T app node ops/backup.js /data/copy.sqlite
       - run: docker compose -p dk-test exec -T -e DK_DB=/data/copy.sqlite app node --input-type=module -e "import './server.js';import {one} from './lib/db.js';if(one('SELECT count(*) n FROM users').n<2)process.exit(1)"
       - run: docker compose -p dk-test down -v
