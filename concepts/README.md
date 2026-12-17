@@ -1,10 +1,10 @@
 # Dziennik Klasowy · School and class concepts
 
-Open [index.html](index.html) locally or run `node concepts/serve.mjs` from the repository root and visit [the gallery](http://127.0.0.1:3190/). Keep the sibling file `public/class.jpg` when copying this folder.
+Open [index.html](index.html) locally or install preview dependencies with `npm ci --prefix concepts`, run `node concepts/serve.mjs` from the repository root and visit [the gallery](http://127.0.0.1:3190/). Keep the sibling file `public/class.jpg` when copying this folder.
 
 Star two designs, then choose Compare. Switch either design with its menu. Mobile limits each page to 390 px. The arrow opens a standalone responsive page. The shortlist stays in the current browser when local storage is available.
 
-The designs explore different first actions for the same fictional class. Try finding a classmate, opening an old photo or planning a reunion. All people, dates, places and conversations are illustrative. Interactions such as sending messages, adding posts and confirming attendance run in memory and reset on reload. These prototypes are isolated from the application and its database.
+The designs explore different first actions for the same fictional class. Try finding a classmate, opening an old photo or planning a reunion. All people, dates, places and conversations are illustrative. The original concepts store interactions in memory. See below for the 11B demo. These prototypes are isolated from the application and its database.
 
 ## 11B · Dziennik klasowy
 
@@ -16,6 +16,14 @@ The designs explore different first actions for the same fictional class. Try fi
 
 Najważniejszą inspiracją były [archiwalne dzienniki lekcyjne, s. 75](https://ssah.szczecin.pl/files/SSAH_2018.pdf#page=75). Wzięliśmy z nich podział na rubryki i numerację. W poszukiwaniach pomogły też [School Yearbook Design](https://dribbble.com/shots/26298015-School-Yearbook-Design), [Scrapbook Studio](https://dribbble.com/shots/27204907-Scrapbook-Studio-Craft-Memories-into-Stories) oraz [identyfikacja studia Cocolia](https://www.itsnicethat.com/articles/cocolia). Znak książki i rysunki grup powstały w SVG na potrzeby prototypu.
 
+### Grupy i czat na żywo
+
+Uruchom serwer podglądu z katalogu repozytorium po `npm ci --prefix concepts` poleceniem `node concepts/serve.mjs`. Otwórz [grupy](http://127.0.0.1:3190/school.html?d=21#groups) lub [rozmowy Anny](http://127.0.0.1:3190/school.html?d=21#chat) i [rozmowy Pawła](http://127.0.0.1:3190/school.html?d=21&as=1#chat) w osobnych oknach. Zmień filtr na „Prywatne”. Przy nazwie rozmowy pierwsza ikona przypina okienko w dzienniku, druga otwiera okno przeglądarki. Liczniki dotyczą bieżącego widoku. Powiadomienia systemowe wymagają zgody przeglądarki i otwartej karty w tle.
+
+Czat demonstracyjny używa [pokojów Socket.IO](https://socket.io/docs/v4/rooms/). Serwer nasłuchuje na 127.0.0.1. Każdy może wybrać dowolne z 12 fikcyjnych kont przez parametr as. Skład historyczny grupy opisuje jej uczestników w szkole. Kanały wspólne są otwarte dla wszystkich kont demo. Wiadomości prywatne trafiają do sesji danej pary kont. Brak uwierzytelnienia wyklucza używanie prawdziwych danych. Serwer przechowuje w pamięci maksymalnie 2000 ostatnich wiadomości łącznie, klient wyświetla do 200 na rozmowę. Restart usuwa wiadomości. Wyłącznie lokalnie dopisani uczniowie nie mają kont czatu.
+
+Test rozmów używa trzech sesji i osobnego okna. Uruchom oddzielny serwer przez `PREVIEW_PORT=3191 node concepts/serve.mjs` i wykonaj w drugim terminalu `PREVIEW_PORT=3191 node concepts/check-live.mjs`. Test tworzy grupę i wysyła testowe wiadomości. Wymaga Playwright z głównego projektu.
+
 ### Historia klasy w wariancie 11B
 
 - [Klasy](school.html?d=21#classes) pokazują skład oddziału na konkretny dzień. Klasa B z lat 1994–1998 ma jedną tożsamość i wspólny czat. Jej oznaczenie zmienia się od I B do IV B. Przy zakładaniu oddziału można wybrać cykl od roku do ośmiu lat.
@@ -23,7 +31,7 @@ Najważniejszą inspiracją były [archiwalne dzienniki lekcyjne, s. 75](https:/
 - [Kadra](school.html?d=21#staff) łączy nauczycieli z oddziałami na podstawie planu. Wychowawcę wybiera się dla konkretnego roku.
 - [Plan lekcji](school.html?d=21#plan) zawiera osobny tydzień dla każdego semestru. Kliknięcie pola pozwala dodać, zmienić albo usunąć lekcję.
 
-Prototyp przyjmuje rok od 1 września do 31 sierpnia i początek drugiego semestru 1 lutego. Obie daty przynależności są wliczane. Dane z formularzy klas, uczniów, grup, kadry i planu są zapisywane lokalnie w sessionStorage w obrębie karty, jeśli przeglądarka na to pozwala. Zdjęcia i rozmowy pozostają w pamięci strony. Do testów używaj fikcyjnych danych. Wariant nie zapisuje danych na serwerze.
+Prototyp przyjmuje rok od 1 września do 31 sierpnia i początek drugiego semestru 1 lutego. Obie daty przynależności są wliczane. Dane z formularzy klas, uczniów, grup, kadry i planu są zapisywane lokalnie w sessionStorage w obrębie karty, jeśli przeglądarka na to pozwala. Zdjęcia i komentarze do zdjęć pozostają w pamięci strony. Do testów używaj fikcyjnych danych. Wariant nie zapisuje danych na serwerze.
 
 ## Druga runda · Życie szkoły
 

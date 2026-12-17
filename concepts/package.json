@@ -1,0 +1,11 @@
+{
+  "name": "dziennik-klasowy-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "socket.io": "4.8.4"
+  }
+}

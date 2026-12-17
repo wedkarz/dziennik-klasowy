@@ -257,7 +257,13 @@ const menu = [
   ['chat', 'chat-circle-dots', 'Rozmowy'],
 ]
 const nav = () =>
-  '<nav>' + menu.map(([a, i, l]) => b(a, icon(i) + l)).join('') + '</nav>'
+  '<nav>' +
+  menu
+    .map(([a, i, l]) =>
+      b(a, icon(i) + l + (d === 21 && a === 'chat' ? badge('*') : '')),
+    )
+    .join('') +
+  '</nav>'
 const header = () =>
   `<header>${brand}${nav()}${b('person:0', person(0), 'avatar', 'Mój profil')}</header>`
 const picker = (t = y, side = 'year') =>
@@ -457,9 +463,13 @@ const views = [
   },
 ]
 function render() {
-  if (d === 21) updateHistory()
+  if (d === 21) {
+    updateHistory()
+    refreshChannels()
+  }
   main.innerHTML = d === 21 ? registerView(list()) : views[d - 11](list())
   bottom()
+  if (d === 21) paintWindows()
 }
 function bottom() {
   document
@@ -763,6 +773,7 @@ document.onsubmit = (e) => {
   const form = e.target,
     k = form.dataset.room,
     fd = new FormData(form)
+  if (d === 21 && form.dataset.live) return sendLive(form)
   if (k) {
     const text = safe(form.querySelector('input').value)
     if (!text) return
@@ -790,6 +801,30 @@ document.onsubmit = (e) => {
       break
     case 'newGroup': {
       const members = fd.getAll('member').map(Number)
+      if (d === 21 && location.protocol !== 'file:') {
+        const report = (text) => {
+          let out = form.querySelector('output')
+          if (!out) {
+            out = document.createElement('output')
+            form.append(out)
+          }
+          out.textContent = text
+        }
+        if (!connected) return report('Brak połączenia z serwerem czatu.')
+        if (members.some((n) => n >= 12))
+          return report('W trybie demo wybierz osoby z kontami testowymi.')
+        socket
+          .timeout(5000)
+          .emit(
+            'createClub',
+            { name: fd.get('name'), year: y, ids: members },
+            (error, ok) => {
+              if (error || !ok) return report('Nie udało się dodać grupy.')
+              goTo('groups')
+            },
+          )
+        return
+      }
       groups.push([
         name,
         'book',
@@ -819,5 +854,11 @@ document.onsubmit = (e) => {
 if (d === 21) {
   menu.splice(4, 0, ['plan', 'calendar-blank', 'Plan lekcji'])
   initialiseHistory()
+  connectLive()
+  refreshChannels()
+  if (pop) {
+    document.body.classList.add('pop')
+    if (channels.has(pop)) selected = pop
+  }
 }
 render()

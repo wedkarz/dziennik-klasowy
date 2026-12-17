@@ -53,8 +53,12 @@ try {
       'chat',
     ]) {
       await p.click('nav [data-a="' + action + '"]')
-      if (d === 21 && ['classes', 'staff', 'timeline'].includes(action)) {
-        if (action !== 'timeline') await p.waitForSelector('.book-page')
+      if (
+        d === 21 &&
+        ['classes', 'staff', 'timeline', 'groups', 'chat'].includes(action)
+      ) {
+        if (action !== 'timeline')
+          await p.waitForSelector('.binding[data-page=' + action + ']')
       } else await p.click('dialog .close')
     }
   }
@@ -128,7 +132,7 @@ try {
   await p.locator('.lesson').first().getByText('Pierwszy rajd').waitFor()
   console.log('interactions passed')
   await p.goto(url + 'school.html?d=21#classes')
-  for (const page of ['classes', 'staff', 'plan']) {
+  for (const page of ['classes', 'staff', 'plan', 'groups', 'chat']) {
     await p.goto(url + 'school.html?d=21#' + page)
     await p.waitForSelector('.binding[data-page=' + page + ']')
     for (const width of [360, 390, 768, 951, 1280]) {

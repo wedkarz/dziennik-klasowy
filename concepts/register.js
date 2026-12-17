@@ -66,11 +66,15 @@ function registerView(ids) {
  <div class="exlibris"><strong>II Liceum Ogólnokształcące</strong><small>im. Jana III Sobieskiego</small><span>Kraków</span></div>
  ${nav()}
  ${b('search', icon('magnifying-glass') + 'Znajdź osobę', 'find', 'Znajdź osobę')}
- ${b('person:0', person(0) + '<span>Anna Kowalska<small>Mój profil</small></span>', 'me', 'Mój profil')}
+ ${b('person:' + actor, person(actor) + '<span>' + people[actor].name + '<small>Mój profil</small></span>', 'me', 'Mój profil')}
  </aside>
  ${
    page
-     ? historyView(page)
+     ? page === 'groups'
+       ? groupsPage()
+       : page === 'chat'
+         ? chatPage()
+         : historyView(page)
      : `<div class="leaf-tabs">${b('leaf:0', 'Kronika', rosterOpen ? '' : 'current')}${b('leaf:1', 'Lista klasy ' + label(), rosterOpen ? 'current' : '')}</div>
  <div class="spread ${rosterOpen ? 'turned' : ''}">
  <section class="chronicle">

@@ -21,7 +21,13 @@ const hours = [
   '13:35',
   '14:30',
 ]
-const pageNames = { classes: 'Klasy', staff: 'Kadra', plan: 'Plan lekcji' }
+const pageNames = {
+  groups: 'Grupy',
+  chat: 'Rozmowy',
+  classes: 'Klasy',
+  staff: 'Kadra',
+  plan: 'Plan lekcji',
+}
 const storageKey = 'dk-register-3'
 let at,
   periods = [],
@@ -321,6 +327,7 @@ function enrollmentForm(id) {
 }
 function historyAction(a, k, arg) {
   const i = +k
+  if (liveAction(a, k)) return true
   if (Object.hasOwn(pageNames, a) || a === 'home' || a === 'timeline') {
     rosterOpen = false
     goTo(pageNames[a] ? a : '')
@@ -364,7 +371,7 @@ function historyAction(a, k, arg) {
             .filter((j) => groups[j][4].includes(i))
             .map(club)
             .join('') +
-          (i ? b('room:u' + i, 'Napisz prywatnie', 'primary') : ''),
+          (i !== actor ? b('room:u' + i, 'Napisz prywatnie', 'primary') : ''),
       )
       break
     case 'newPerson':
