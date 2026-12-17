@@ -1,0 +1,243 @@
+.binding[data-page='photos'] nav [data-a='photos'] {
+  background: var(--grain), #f6eac9;
+  color: #193d34;
+  font-weight: 750;
+}
+button.exlibris {
+  display: block;
+  width: 100%;
+}
+button.exlibris span {
+  margin-top: 8px;
+}
+.binding .me small {
+  display: block;
+}
+.class-album {
+  border-bottom: 1px solid var(--red);
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+}
+.contact-sheet {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 26px 15px;
+  margin: 20px 0;
+}
+.album-photo {
+  display: block;
+  text-align: left;
+  width: 100%;
+  align-self: start;
+}
+.album-photo img,
+.negative > img {
+  aspect-ratio: 1.45;
+  border: 6px solid #fffdf6;
+  box-shadow: 0 2px 6px #33200c40;
+  filter: sepia(0.14);
+  transition: transform 0.2s;
+}
+.album-photo:hover img {
+  transform: translateY(-3px) rotate(-1deg);
+  filter: none;
+}
+.album-photo strong {
+  display: block;
+  margin: 10px 0 3px;
+  color: var(--blue);
+  font: 600 23px/1 Pen;
+}
+.album-photo small {
+  font-size: 13px;
+}
+.album-photo small i {
+  font-size: 15px;
+  vertical-align: middle;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 30px;
+  border-block: 1px solid var(--ink);
+  padding: 14px 0;
+  margin: 20px 0;
+}
+.filters select {
+  margin-left: 5px;
+}
+.archive .contact-sheet {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 20px;
+}
+.photo-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr);
+  margin-top: 18px;
+  border-top: 1px solid var(--ink);
+}
+.photo-spread > section {
+  min-width: 0;
+  padding: 24px 6% 20px 0;
+}
+.negative {
+  margin-bottom: 20px;
+}
+.negative > img {
+  height: auto;
+  max-height: 68vh;
+  object-fit: contain;
+  aspect-ratio: auto;
+  background: #fffdf6;
+  border-width: 9px;
+}
+.negatives {
+  display: flex;
+  overflow: auto;
+  gap: 9px;
+  padding-block: 16px;
+}
+.negatives button {
+  flex: none;
+  padding: 3px;
+}
+.negatives .chosen {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.negatives img {
+  width: 84px;
+  height: 60px;
+}
+.photo-spread aside {
+  border-left: 1px solid var(--red);
+  padding: 24px 0 20px 10%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.photo-spread aside h2 {
+  color: var(--blue);
+  font: 600 38px/1 Pen;
+  margin-top: 8px;
+}
+.photo-spread aside p {
+  white-space: pre-wrap;
+}
+.photo-spread h3 {
+  margin-top: 26px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 10px;
+}
+.photo-spread aside summary {
+  cursor: pointer;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.photo-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 14px Type;
+}
+.photo-pager button {
+  padding: 9px;
+  border: 1px solid var(--rule);
+}
+.album-form {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.album-form label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.album-form input,
+.album-form select,
+.album-form textarea {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  font: 16px DM;
+  color: var(--ink);
+  padding: 10px;
+  border: 1px solid var(--rule);
+  background: #fffcf3;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+.album-form textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+.album-form output {
+  color: var(--accent);
+}
+.album-form output:empty {
+  display: none;
+}
+.v21 dialog .link {
+  margin: 12px 0;
+}
+.v21 dialog .primary {
+  margin-top: 8px;
+}
+@media (max-width: 950px) {
+  .class-album .contact-sheet,
+  .archive .contact-sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .binding .me small {
+    display: none;
+  }
+  .binding .me .ph {
+    font-size: 23px;
+  }
+  .cloth button.exlibris:before {
+    content: none;
+  }
+  .cloth button.exlibris strong {
+    display: inline;
+    font: 13px DM;
+  }
+  .photo-spread {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+}
+@media (max-width: 740px) {
+  .photo-spread {
+    display: block;
+  }
+  .photo-spread > section {
+    padding: 16px 0 0;
+  }
+  .photo-spread aside {
+    padding: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--red);
+  }
+  .negatives img {
+    width: 60px;
+    height: 46px;
+  }
+  .class-album .contact-sheet,
+  .archive .contact-sheet {
+    gap: 20px 12px;
+  }
+  .album-photo small {
+    font-size: 12px;
+  }
+  .album-photo strong {
+    font-size: 21px;
+  }
+  .album-photo img {
+    border-width: 4px;
+  }
+  .filters label {
+    font-size: 14px;
+  }
+  .filters select {
+    max-width: 78%;
+  }
+}

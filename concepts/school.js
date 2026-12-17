@@ -6,26 +6,7 @@ const main = document.querySelector('main'),
 const school = 'II LO im. Jana III Sobieskiego'
 const years = [1994, 1995, 1996, 1997]
 const term = (y) => y + '/' + String(y + 1).slice(-2)
-const names = [
-  'Anna Kowalska',
-  'Paweł Mazur',
-  'Julia Wiśniewska',
-  'Michał Nowak',
-  'Ola Lis',
-  'Jakub Malinowski',
-  'Zofia Wójcik',
-  'Piotr Zieliński',
-  'Magda Dąbrowska',
-  'Tomek Wrona',
-  'Karolina Król',
-  'Mateusz Dudek',
-]
-const people = names.map((name, i) => ({ name, key: 'abidkfmhnjgp'[i] }))
-const classes = [
-  { letter: 'B', end: 1998, ids: [0, 1, 2, 3, 4, 5] },
-  { letter: 'A', end: 1998, ids: [6, 7, 8] },
-  { letter: 'C', end: 1999, ids: [9, 10, 11] },
-]
+const { people, classes, records } = initialBook()
 const staff = [
   ['Maria Borkowska', 'Język polski', 1994, 1997],
   ['Jan Wilk', 'Matematyka', 1994, 1997],
@@ -67,115 +48,6 @@ const groups = [
     'Zostały komuś zadania z olimpiady?',
   ],
 ]
-const records = [
-  [
-    1997,
-    '20 VI',
-    'class',
-    'Ostatni dzwonek',
-    'Klasa IV B przed szkołą. Kto pamięta, co napisaliśmy na odwrocie tego zdjęcia?',
-    0,
-  ],
-  [
-    1997,
-    '24 IV',
-    'friends',
-    'Po ostatnim sprawdzianie',
-    'Zamiast wracać do domu, poszliśmy razem nad Wisłę.',
-    0,
-  ],
-  [
-    1997,
-    '12 III',
-    'mic',
-    'Nowe studio radiowęzła',
-    'Przenieśliśmy się z kantorka obok sali gimnastycznej na drugie piętro.',
-  ],
-  [
-    1997,
-    '15 XII',
-    'choir',
-    'Próba przed koncertem',
-    'Od września chór prowadzi pani Zając. Pierwszy raz śpiewamy na trzy głosy.',
-  ],
-  [
-    1997,
-    '08 X',
-    'book',
-    'Pierwsze notatki do matury',
-    'Wymienialiśmy się zeszytami na każdej przerwie.',
-    1,
-  ],
-  [
-    1997,
-    '01 IX',
-    'classroom',
-    'Wracamy do sali 12',
-    'Po wakacjach nowe ławki i świeżo pomalowane ściany.',
-  ],
-  [
-    1996,
-    '14 VI',
-    'gym',
-    'Finał na własnym parkiecie',
-    'Pierwszy puchar w historii naszej drużyny!',
-    0,
-  ],
-  [
-    1996,
-    '10 V',
-    'walk',
-    'Rajd klasowy',
-    'Ostatnie kilometry przeszliśmy w deszczu.',
-    0,
-  ],
-  [
-    1996,
-    '04 III',
-    'math',
-    'Olimpiada matematyczna',
-    'Do drugiego etapu przeszły aż trzy osoby z naszej szkoły.',
-  ],
-  [
-    1996,
-    '16 IX',
-    'mic',
-    'Radiowęzeł nadaje',
-    'Zaczęło się od pożyczonego mikrofonu i dwóch kaset.',
-  ],
-  [
-    1995,
-    '18 VI',
-    'lake',
-    'Zielona szkoła',
-    'Tydzień w Dolomitach z panią Borkowską.',
-    0,
-  ],
-  [1995, '07 V', 'bus', 'W drodze', 'Tylne siedzenia zajęła cała II A.', 1],
-  [
-    1995,
-    '11 X',
-    'library',
-    'Nowa czytelnia',
-    'W starej pracowni otwarto czytelnię.',
-  ],
-  [
-    1994,
-    '09 VI',
-    'forest',
-    'Pierwszy rajd',
-    'Połączyliśmy siły z kołem historycznym.',
-    0,
-  ],
-  [1994, '20 XII', 'choir', 'Debiut chóru', 'Prowadził nas pan Kaczmarek.'],
-  [
-    1994,
-    '01 IX',
-    'school',
-    'Pierwszy dzień w liceum',
-    'Na dziedzińcu po raz pierwszy spotkaliśmy wychowawców.',
-  ],
-]
 let y = 1997,
   other = 1996,
   c = 0,
@@ -187,8 +59,10 @@ const threads = new Map()
 const icon = (k) => `<i aria-hidden="true" class="ph ph-${k}"></i>`
 const b = (act, label, cls = '', alt = '') =>
   `<button type="button" data-a="${act}" class="${cls}" ${alt ? 'aria-label="' + alt + '"' : ''}>${label}</button>`
-const pic = (key, alt = '') =>
-  `<img src="${key === 'class' ? '../public/class.jpg' : key.startsWith('blob:') ? key : 'assets/' + key + '.jpg'}" alt="${alt}">`
+const pic = (key, alt = '', size = 'image') =>
+  key.startsWith('upload-')
+    ? `<img src="/book/${size}/${key.slice(7)}" alt="${alt}">`
+    : `<img src="${key === 'class' ? '../public/class.jpg' : key.startsWith('blob:') ? key : 'assets/' + key + '.jpg'}" alt="${alt}">`
 const person = (i) =>
   people[i].key ? pic(people[i].key) : `<em>${people[i].name.slice(0, 1)}</em>`
 const row = (a, z) => `<div class="row">${a}${z}</div>`
@@ -199,7 +73,9 @@ const available = (t) =>
     .map((_, i) => i)
     .filter(
       (i) =>
-        classes[i].end > t && (classes[i].start ?? classes[i].end - 4) <= t,
+        (!book || classes[i].school === schoolIndex) &&
+        classes[i].end > t &&
+        (classes[i].start ?? classes[i].end - 4) <= t,
     )
 const inYear = (a, t = y) => a[2] <= t && t <= a[3]
 const active = (t = y) =>
@@ -230,7 +106,12 @@ const changeTutor = () =>
     .join('') +
   '</select></label>'
 const list = (t = y) =>
-  records.map((_, i) => i).filter((i) => records[i][0] === t)
+  records
+    .map((_, i) => i)
+    .filter(
+      (i) =>
+        records[i][0] === t && (!book || book.photos[i].school === schoolIndex),
+    )
 const scope = (i) =>
   records[i][5] == null
     ? 'Szkoła'
@@ -734,6 +615,12 @@ document.onclick = (e) => {
   if (el) handle(el.dataset.a)
 }
 document.onchange = (e) => {
+  if (d === 21 && e.target.dataset.album) {
+    if (e.target.dataset.album === 'year') albumYear = e.target.value
+    else albumScope = e.target.value
+    render()
+    return
+  }
   if (d === 21) journalChange(e.target)
   if (!e.target.dataset.side) return
   if (e.target.dataset.side === 'tutor') {
@@ -773,6 +660,11 @@ document.onsubmit = (e) => {
   const form = e.target,
     k = form.dataset.room,
     fd = new FormData(form)
+  if (
+    hosted &&
+    (form.dataset.book || ['cohort', 'attendance'].includes(form.dataset.edit))
+  )
+    return submitBook(form, fd)
   if (d === 21 && form.dataset.live) return sendLive(form)
   if (k) {
     const text = safe(form.querySelector('input').value)
@@ -861,4 +753,15 @@ if (d === 21) {
     if (channels.has(pop)) selected = pop
   }
 }
-render()
+if (hosted) {
+  syncBook()
+    .then(() => {
+      render()
+    })
+    .catch((e) => {
+      main.textContent = e.message
+    })
+  dialog.addEventListener('close', () => {
+    if (dirtyBook) bookChanged()
+  })
+} else render()

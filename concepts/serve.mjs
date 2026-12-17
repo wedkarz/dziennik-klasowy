@@ -1,3 +1,4 @@
+import { bookRequest } from './book.mjs'
 import { Server } from 'socket.io'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -11,6 +12,8 @@ const types = {
   '.jpg': 'image/jpeg',
 }
 const server = createServer(async (req, res) => {
+  if (req.url === '/book' || req.url.startsWith('/book/'))
+    return bookRequest(req, res, () => io.emit('book-change'))
   const path = req.url.split('?')[0]
   const file =
     path === '/'
@@ -63,7 +66,9 @@ function channel(user, key) {
     const other = Number(key.slice(1))
     if (valid(other) && other !== user) return direct(user, other)
   } else if (
-    /^(s|c[0-2]|z[0-9]{4}-[A-Z0-9]{1,5}|g[0-3]|x[0-9a-f-]{36})$/.test(key)
+    /^(s|c[0-2]|z[0-9]{4}-[A-Z0-9]{1,5}-[0-9]+|g[0-3]|x[0-9a-f-]{36})$/.test(
+      key,
+    )
   )
     return key
 }

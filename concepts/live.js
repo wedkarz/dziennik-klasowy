@@ -20,7 +20,7 @@ const inboxTitle = document.title
 function chatKey(k) {
   if (k.startsWith('c') && +k.slice(1) >= 3) {
     const cl = classes[+k.slice(1)]
-    return 'z' + cl.start + '-' + cl.letter
+    return 'z' + cl.start + '-' + cl.letter + '-' + (cl.school ?? 0)
   }
   if (k.startsWith('g') && +k.slice(1) >= 4)
     return groups[+k.slice(1)]?.[6] || k
@@ -189,6 +189,7 @@ function connectLive() {
   script.src = '/socket.io/socket.io.js'
   script.onload = () => {
     socket = io({ transports: ['websocket'], auth: { user: actor } })
+    socket.on('book-change', bookChanged)
     socket.on('connect', () => {
       connected = true
       refreshChannels()

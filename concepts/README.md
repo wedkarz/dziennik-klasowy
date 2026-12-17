@@ -16,6 +16,19 @@ The designs explore different first actions for the same fictional class. Try fi
 
 Najważniejszą inspiracją były [archiwalne dzienniki lekcyjne, s. 75](https://ssah.szczecin.pl/files/SSAH_2018.pdf#page=75). Wzięliśmy z nich podział na rubryki i numerację. W poszukiwaniach pomogły też [School Yearbook Design](https://dribbble.com/shots/26298015-School-Yearbook-Design), [Scrapbook Studio](https://dribbble.com/shots/27204907-Scrapbook-Studio-Craft-Memories-into-Stories) oraz [identyfikacja studia Cocolia](https://www.itsnicethat.com/articles/cocolia). Znak książki i rysunki grup powstały w SVG na potrzeby prototypu.
 
+### Albumy i przypisywanie profili
+
+[Badanie mechanizmów NK](../docs/nk-galeria-i-tozsamosc.md) oddziela źródła historyczne od propozycji „To ja”. Do uruchomienia wersji serwerowej zainstaluj zależności w katalogu głównym (`npm ci`) i w podglądzie (`npm ci --prefix concepts`), a następnie uruchom `node concepts/serve.mjs`.
+
+[Galeria](http://127.0.0.1:3190/school.html?d=21#photos) i [zdjęcie](http://127.0.0.1:3190/school.html?d=21#photos/0) mają własne adresy. Widok klasy zaczyna się od zdjęć ze wszystkich lat. Zalogowani mogą dopisywać osoby bez kont, dodawać fotografie, komentować i uzupełniać opisy z historią zmian. Albumy są widoczne dla wszystkich użytkowników lokalnego podglądu.
+
+1. Wybierz „Zaloguj się” i „Utwórz konto”. Kliknij nazwę szkoły, aby dodać nową szkołę z pierwszą klasą. Twórca szkoły i twórca oddziału otrzymują uprawnienia osobno. Operacje sprawdza serwer.
+2. Na liście klasy dopisz fikcyjną osobę. W drugiej sesji utwórz inne konto i otwórz tę samą szkołę, klasę i osobę. Wybierz „To ja”. Użytkownik może mieć jeden potwierdzony profil z wieloma okresami nauki.
+3. Na koncie twórcy klasy wejdź w „Moje konto” i rozpatrz wniosek. Po zatwierdzeniu właściciel edytuje imię, nazwisko, opis i historię nauki. Nie można zatwierdzać własnego zgłoszenia. Przy wielu zgłoszeniach do tego samego wpisu reszta zostaje odrzucona po pierwszej akceptacji.
+4. Przykładową szkołą i trzema początkowymi klasami zarządza konto `kronikarz`. Losowe hasło dla lokalnego operatora zapisuje się przy pierwszej inicjalizacji w `~/.dk-preview/kronikarz.txt`. Nie udostępniaj pliku. Zmienna `BOOK_DIR` zmienia katalog danych. Baza SQLite zawiera dane galerii, członkostw i kont. Sesje przechowywane są w pamięci serwera do restartu lub wygaśnięcia po 24 h. Konto czatu demo pozostaje odrębne.
+
+To nadal lokalny prototyp. W trybie plikowym można przeglądać przykładowy album. Czat, plan i kadra nadal korzystają z demonstracyjnego otoczenia. Test integracyjny wymaga pustego środowiska lub osobnego katalogu danych. W drugim terminalu uruchom `node concepts/check-book.mjs` przy serwerze testowym na porcie 3191.
+
 ### Grupy i czat na żywo
 
 Uruchom serwer podglądu z katalogu repozytorium po `npm ci --prefix concepts` poleceniem `node concepts/serve.mjs`. Otwórz [grupy](http://127.0.0.1:3190/school.html?d=21#groups) lub [rozmowy Anny](http://127.0.0.1:3190/school.html?d=21#chat) i [rozmowy Pawła](http://127.0.0.1:3190/school.html?d=21&as=1#chat) w osobnych oknach. Zmień filtr na „Prywatne”. Przy nazwie rozmowy pierwsza ikona przypina okienko w dzienniku, druga otwiera okno przeglądarki. Liczniki dotyczą bieżącego widoku. Powiadomienia systemowe wymagają zgody przeglądarki i otwartej karty w tle.
@@ -31,7 +44,7 @@ Test rozmów używa trzech sesji i osobnego okna. Uruchom oddzielny serwer przez
 - [Kadra](school.html?d=21#staff) łączy nauczycieli z oddziałami na podstawie planu. Wychowawcę wybiera się dla konkretnego roku.
 - [Plan lekcji](school.html?d=21#plan) zawiera osobny tydzień dla każdego semestru. Kliknięcie pola pozwala dodać, zmienić albo usunąć lekcję.
 
-Prototyp przyjmuje rok od 1 września do 31 sierpnia i początek drugiego semestru 1 lutego. Obie daty przynależności są wliczane. Dane z formularzy klas, uczniów, grup, kadry i planu są zapisywane lokalnie w sessionStorage w obrębie karty, jeśli przeglądarka na to pozwala. Zdjęcia i komentarze do zdjęć pozostają w pamięci strony. Do testów używaj fikcyjnych danych. Wariant nie zapisuje danych na serwerze.
+Prototyp przyjmuje rok od 1 września do 31 sierpnia i początek drugiego semestru 1 lutego. Obie daty przynależności są wliczane. Wariant plikowy i pozostałe formularze demonstracyjne używają pamięci karty. W trybie serwerowym dane klas, uczniów i galerii pochodzą z bazy podglądu. Do testów używaj fikcyjnych danych. Wariant nie zapisuje danych na serwerze.
 
 ## Druga runda · Życie szkoły
 

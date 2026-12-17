@@ -22,6 +22,7 @@ const hours = [
   '14:30',
 ]
 const pageNames = {
+  photos: 'Zdjęcia',
   groups: 'Grupy',
   chat: 'Rozmowy',
   classes: 'Klasy',
@@ -34,7 +35,11 @@ let at,
   lessons = [],
   half = 1
 const historyPage = () =>
-  Object.hasOwn(pageNames, location.hash.slice(1)) ? location.hash.slice(1) : ''
+  location.hash.startsWith('#photos/')
+    ? 'photos'
+    : Object.hasOwn(pageNames, location.hash.slice(1))
+      ? location.hash.slice(1)
+      : ''
 const className = (i) =>
   classes[i].letter + ' · ' + classes[i].start + '–' + classes[i].end
 const membersAt = (i, s) =>
@@ -122,6 +127,8 @@ function initialiseHistory() {
   updateHistory()
   window.onhashchange = () => {
     dialog.close()
+    flip = location.hash.endsWith('/back')
+    albumEdit = false
     render()
     scrollTo(0, 0)
   }
@@ -132,9 +139,11 @@ function updateHistory() {
     years.length,
     ...Array.from(
       new Set(
-        classes.flatMap((a) =>
-          Array.from({ length: a.end - a.start }, (_, n) => a.start + n),
-        ),
+        classes
+          .filter((cl) => !book || cl.school === schoolIndex)
+          .flatMap((a) =>
+            Array.from({ length: a.end - a.start }, (_, n) => a.start + n),
+          ),
       ),
     ).sort(),
   )
@@ -228,14 +237,14 @@ function classSheet() {
       p.group === c &&
       (p.from !== begin(classes[c].start) || p.to !== finish(classes[c].end)),
   )
-  return `<div class="class-spread"><section>
+  return `${classAlbum()}<div class="class-spread"><section>
  ${row('<h2>Oddział ' + classes[c].letter + '</h2>', dateControl())}
- <p>Wychowawca &nbsp;${b('staff', tutor(c), 'ink')}</p>
+ <p>${book ? `Administrator · ${classes[c].admin} <br>` : ''}Wychowawca &nbsp;${b('staff', tutor(c), 'ink')}</p>
  <div class="register-lines"><div><small>Lp.</small><small>Imię i nazwisko</small></div>
  ${ids.map((i, n) => b('person:' + i, '<small>' + (n + 1) + '.</small>' + person(i) + '<span>' + people[i].name + '</span>' + icon('arrow-up-right'))).join('') || '<p class="empty">Brak uczniów w tym dniu.</p>'}</div>
  <div class="actions">${b('newPerson', icon('user-plus') + 'Dopisz osobę')}${b('room:c' + c, icon('chat-circle') + 'Czat klasy')}</div>
- </section><aside><h2>Moje klasy</h2>${historyRows(0)}
- ${b('enroll:0', here(0)?.group === c ? 'Zmień okres nauki' : 'Zapisz mnie do ' + label(), 'primary')}
+ </section><aside><h2>Moje klasy</h2>${!hosted ? historyRows(0) : me() >= 0 ? historyRows(me()) : '<p>Wybierz swoje nazwisko na liście i kliknij „To ja”.</p>'}
+ ${hosted && me() < 0 ? b('account', pending().length ? 'Wnioski · ' + pending().length : 'Moje konto', 'link') : b('enroll:' + (hosted ? me() : 0), here(hosted ? me() : 0)?.group === c ? 'Zmień okres nauki' : 'Zapisz mnie do ' + label(), 'primary')}
  <h3>Zmiany w składzie</h3>${changes.map((p) => b('person:' + p.student, people[p.student].name + '<small>' + dates(p) + '</small>', 'period')).join('') || '<p>Bez zmian</p>'}
  ${b('plan', icon('calendar-blank') + 'Plan klasy ' + label(), 'link')}
  </aside></div>`
@@ -317,7 +326,7 @@ function enrollmentForm(id) {
   journalForm(
     'attendance',
     'Przebieg nauki',
-    `<label>Uczeń<select name="student">${opts([[-1, 'Nowa osoba'], ...people.map((a, i) => [i, a.name])], id)}</select></label>
+    `<label>Uczeń<select name="student">${opts([[-1, 'Nowa osoba'], ...people.flatMap((a, i) => (!hosted || i === me() ? [[i, a.name]] : []))], id)}</select></label>
  ${id === -1 ? field('name', 'Imię i nazwisko', '') : historyRows(id)}
  <label>Oddział<select name="group">${opts(classChoices(), c)}</select></label>
  ${field('from', 'Od dnia', same ? p.from : p ? at : begin(classes[c].start), 'date')}
@@ -327,6 +336,7 @@ function enrollmentForm(id) {
 }
 function historyAction(a, k, arg) {
   const i = +k
+  if (bookAction(a, k)) return true
   if (liveAction(a, k)) return true
   if (Object.hasOwn(pageNames, a) || a === 'home' || a === 'timeline') {
     rosterOpen = false
@@ -335,7 +345,7 @@ function historyAction(a, k, arg) {
   }
   switch (a) {
     case 'jump':
-      c = i
+      selectClass(i)
       at = arg
       y = schoolYear(at)
       half = at >= y + 1 + '-02-01' ? 2 : 1
@@ -366,7 +376,7 @@ function historyAction(a, k, arg) {
           people[i].name +
           '</h2>' +
           historyRows(i) +
-          b('enroll:' + i, 'Edytuj przebieg nauki', 'link') +
+          personRights(i) +
           active()
             .filter((j) => groups[j][4].includes(i))
             .map(club)

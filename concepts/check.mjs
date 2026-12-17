@@ -55,7 +55,9 @@ try {
       await p.click('nav [data-a="' + action + '"]')
       if (
         d === 21 &&
-        ['classes', 'staff', 'timeline', 'groups', 'chat'].includes(action)
+        ['classes', 'staff', 'timeline', 'groups', 'chat', 'photos'].includes(
+          action,
+        )
       ) {
         if (action !== 'timeline')
           await p.waitForSelector('.binding[data-page=' + action + ']')
@@ -118,10 +120,11 @@ try {
   await p.goto(url + 'school.html?d=21')
   await p.setViewportSize({ width: 390, height: 844 })
   await click('reverse:0')
-  await modal('kartkówkami')
-  await click('photo:0')
-  await modal('Ostatni dzwonek')
-  await click('close')
+  await p.waitForSelector('.backprint')
+  await click('turn')
+  await p.waitForSelector('.negative img')
+  await click('timeline')
+  await p.waitForSelector('.chronicle')
   await click('leaf:1')
   await p.locator('.roll .register-lines button').first().click()
   await modal('Anna Kowalska')
@@ -132,7 +135,7 @@ try {
   await p.locator('.lesson').first().getByText('Pierwszy rajd').waitFor()
   console.log('interactions passed')
   await p.goto(url + 'school.html?d=21#classes')
-  for (const page of ['classes', 'staff', 'plan', 'groups', 'chat']) {
+  for (const page of ['classes', 'staff', 'plan', 'groups', 'chat', 'photos']) {
     await p.goto(url + 'school.html?d=21#' + page)
     await p.waitForSelector('.binding[data-page=' + page + ']')
     for (const width of [360, 390, 768, 951, 1280]) {

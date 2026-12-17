@@ -24,12 +24,12 @@ function registerEntry(i) {
   const fullDate =
     date === 'Dodano' ? term(start) : date + ' ' + (autumn ? start : start + 1)
   const key = 'p' + i
-  const replies = threads.get(roomKey(key)) || []
+  const replies = book?.photos[i].comments || []
   return `<article class="lesson">
  <div class="report"><time>${fullDate}</time><h2>${heading}</h2><span>${scope(i)}</span></div>
  <div class="print">${photo(i, false)}${b('reverse:' + i, icon('rows') + 'Odwróć', 'reverse', 'Odwróć zdjęcie')}</div>
  <p>${copy}</p>
- <footer>${b('room:' + key, icon('chat-circle') + 'Wspomnienia (' + (2 + replies.length) + ')')}${b('room:' + key, icon('pencil-simple') + 'Dopisz swoje')}</footer>
+ <footer>${b('room:' + key, icon('chat-circle') + 'Wspomnienia (' + replies.length + ')')}${b('room:' + key, icon('pencil-simple') + 'Dopisz swoje')}</footer>
  </article>`
 }
 const backs = [
@@ -63,18 +63,20 @@ function registerView(ids) {
   )
   return `<div class="binding" data-page="${page || 'timeline'}"><aside class="cloth">
  ${b('home', insignia + '<span>Dziennik <br>Klasowy</span>', 'wordmark')}
- <div class="exlibris"><strong>II Liceum Ogólnokształcące</strong><small>im. Jana III Sobieskiego</small><span>Kraków</span></div>
+ ${hosted ? schoolButton() : `<div class="exlibris"><strong>II Liceum Ogólnokształcące</strong><small>im. Jana III Sobieskiego</small><span>Kraków</span></div>`}
  ${nav()}
  ${b('search', icon('magnifying-glass') + 'Znajdź osobę', 'find', 'Znajdź osobę')}
- ${b('person:' + actor, person(actor) + '<span>' + people[actor].name + '<small>Mój profil</small></span>', 'me', 'Mój profil')}
+ ${accountButton()}
  </aside>
  ${
    page
-     ? page === 'groups'
-       ? groupsPage()
-       : page === 'chat'
-         ? chatPage()
-         : historyView(page)
+     ? page === 'photos'
+       ? albumPage()
+       : page === 'groups'
+         ? groupsPage()
+         : page === 'chat'
+           ? chatPage()
+           : historyView(page)
      : `<div class="leaf-tabs">${b('leaf:0', 'Kronika', rosterOpen ? '' : 'current')}${b('leaf:1', 'Lista klasy ' + label(), rosterOpen ? 'current' : '')}</div>
  <div class="spread ${rosterOpen ? 'turned' : ''}">
  <section class="chronicle">
