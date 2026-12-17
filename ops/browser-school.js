@@ -38,7 +38,22 @@ async function fits(page) {
 try {
   const page = await account('Anna Żak', 360)
   await page.click('[data-action=edit]')
-  await submit(page, { former: 'Malinowska' })
+  await submit(page, { former: 'Malinowska', nickname: 'Sówka' })
+  await page.locator('main h2').filter({ hasText: 'Sówka' }).waitFor()
+  const profile = page.url()
+  const lookup = origin + '/#people/sowka%20malinowska'
+  await page.goto(lookup)
+  await page.locator('main .card').filter({ hasText: 'Sówka' }).click()
+  await page.waitForURL(profile)
+  await page.click('[data-action=edit]')
+  await page.selectOption('dialog [name=searchable]', 'no')
+  await submit(page, {})
+  await page.goto(lookup)
+  await page.getByText('Brak wyników.', { exact: true }).waitFor()
+  assert.equal(
+    await page.locator('main .card').filter({ hasText: 'Sówka' }).count(),
+    0,
+  )
   await page.click('a[href="#schools"]')
   await page.click('[data-action=school]')
   await submit(page, {

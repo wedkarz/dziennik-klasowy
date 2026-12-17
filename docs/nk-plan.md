@@ -31,3 +31,17 @@ Zbadać zmianę uprawnień po blokadzie, usunięciu konta lub odejściu, bezpoś
 - Krótkie wpisy do znajomych i rozmowy dostępne podczas przeglądania zdjęć. Wprowadzanie kolejnego strumienia przed sprawdzeniem użyteczności powiadomień utrudniłoby ocenę, czy absolwenci wracają do właściwych rozmów.
 
 Pomijamy sprzedaż widoczności, waluty, płatne dodatki, rankingi osób i śledzenie odwiedzin profilu. Priorytet dostają czynności prowadzące do rozpoznania osób i wznowienia kontaktu.
+
+## Wynik odbioru lokalnego
+
+[Etap pierwszy](https://github.com/wedkarz/dziennik-klasowy/commit/dfab832) i [etap drugi](https://github.com/wedkarz/dziennik-klasowy/commit/8f62bb4) są w aplikacji głównej. Etap trzeci objął pełne uruchomienie `npm test` oraz `npm run test:browser` w Chrome na jednorazowej bazie SQLite. Przeszło 20 testów Node i sześć skryptów przeglądarkowych. Odtworzenie starszej bazy sprawdza domyślne wartości, wersję schematu 8 i klucze obce. Instrukcje uruchomienia są w [README](../README.md).
+
+| Gdzie sprawdzić | Co obejmuje test |
+| --- | --- |
+| [Szkoła](../ops/browser-school.js) i [API](../server.test.js) | Wyszukiwanie po pseudonimie, ukrycie profilu w wynikach, roczniki, role, blokady, wypisanie ze szkoły. |
+| [Galeria na telefonie](../ops/browser-album.js) i [korekta fotografii](../album.test.js) | Nawigacja, fokus, zmiana podpisu i roku, zachowanie pliku i oznaczeń. |
+| [Forum w przeglądarce](../ops/browser-forum.js) i [powiadomienia](../forum.test.js) | Obserwacja, wyciszenie, odczyt, komentarze na własnym profilu, blokada. |
+| [Grupy na telefonie](../ops/browser-groups.js), [członkostwo](../groups.test.js) i [uprawnienia forum](../group-forum.test.js) | Zgłoszenie, przyjęcie, odebranie dostępu, sukcesja i usunięcie grupy. |
+| [Ścieżka absolwenta](../ops/browser.js) i [logowanie](../ops/browser-oauth.js) | Regresja zdjęć, czatu, spotkań i symulowanego logowania społecznościowego. |
+
+Nazwisko do sortowania jest przybliżane ostatnim słowem pełnej nazwy użytkownika. Przy usunięciu konta właściciela grupy pierwszeństwo ma najwcześniej przyjęty aktywny członek. Gdy pozostają tylko zawieszone konta, administracja grupą czeka na przywrócenie konta następcy. Gdy grupa jest pusta, znika wraz z dyskusjami.

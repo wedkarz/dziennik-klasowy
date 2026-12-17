@@ -373,7 +373,8 @@ function directory(page, q) {
     people:
       title('Osoby') +
       (db.uid
-        ? grid(users.map(userCard)) +
+        ? '<p>Spróbuj połączyć szkolny pseudonim albo dawne nazwisko z miastem, szkołą lub rocznikiem.</p>' +
+          grid(users.map(userCard)) +
           (teachers.length
             ? title('Nauczyciele') +
               grid(

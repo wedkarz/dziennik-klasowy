@@ -4,6 +4,8 @@ Polski serwis absolwentów z historią edukacji, katalogiem szkół, fotografiam
 
 [Logowanie przez Google, Facebook i hasło](docs/logowanie.md) opisuje łączenie kont, konfigurację dostawców i testy.
 
+[Rekonstrukcja funkcji NK i plan wdrożenia](docs/nk-plan.md) prowadzi do czterech badań szczegółowych oraz testów odbioru. Nowe funkcje są w głównej aplikacji. Prototyp 11B działa na odrębnej bazie.
+
 ## Start lokalny
 
 W katalogu repozytorium z Node.js 24 i npm wykonaj
@@ -24,6 +26,12 @@ docker compose -p dk-local logs -f app
 ```
 
 Utwórz konto i wyszukaj szkołę. Dodaj klasę z poziomu szkoły. Domyślna opcja formularza wymaga akceptacji zgłoszeń. Administrator może udostępnić jednorazowy link ważny przez siedem dni. Do testów dwóch osób użyj dwóch profili przeglądarki.
+
+## Szukanie osób i grup
+
+W profilu można uzupełnić szkolny pseudonim oraz dawne nazwisko. Wyłączenie wyszukiwania osób pozostawia wpisy na listach szkoły i klasy zgodnie z widocznością profilu. W szkole wybierz rok ukończenia, by porównać oddziały. W galerii numer na zdjęciu prowadzi do odpowiedniej pozycji na liście osób. Autor może zmienić podpis i rok wykonania.
+
+Grupę można utworzyć po dołączeniu do szkoły lub jednej z jej klas. Nazwa, opis i opcjonalne lata działalności są widoczne w społeczności szkoły. Do czasu akceptacji wniosku forum i lista członków są niedostępne. Założyciel zatwierdza wnioski, może wykluczać członków i przekazać grupę. Członkostwo w grupie trwa także po opuszczeniu szkoły. Wypisz się oddzielnie na stronie grupy. Po ponownym przyjęciu dostęp do historii forum wraca.
 
 ## Katalog szkół
 

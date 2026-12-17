@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "test:browser": "node ops/browser.js && node ops/browser-oauth.js && node ops/browser-school.js && node ops/browser-groups.js"
+    "test:browser": "node ops/browser.js && node ops/browser-oauth.js && node ops/browser-school.js && node ops/browser-groups.js && node ops/browser-album.js && node ops/browser-forum.js"
   },
   "dependencies": {
     "csv-parse": "7.0.3",

@@ -1,5 +1,7 @@
 # Nasza Klasa i Dziennik Klasowy — badanie funkcji i audyt
 
+[Aktualizacja badania, decyzje i wdrożone zmiany](nk-plan.md) uzupełniają ten historyczny audyt.
+
 **16 grudnia 2026** · [Audytowana wersja Dziennika Klasowego, 13e5d56](https://github.com/wedkarz/dziennik-klasowy/tree/13e5d562f214ffac3ed2dfbad26b7a493c54d2e0)
 
 Dziennik Klasowy pozwala utworzyć klasę, wymieniać wiadomości, publikować zdjęcia i zaplanować spotkanie. Największa luka pojawia się wtedy, gdy absolwent pamięta twarz koleżanki, jej dawne nazwisko albo szkołę, która zmieniła nazwę. Brakuje powiązań między zdjęciami, osobami i historią szkoły. Po odnalezieniu kogoś brakuje też zaproszeń do znajomych i powiadomień, które ułatwiałyby utrzymanie kontaktu.
@@ -13,14 +15,14 @@ Punktem odniesienia jest szkolna społeczność z lat 2006–2009, uzupełniona 
 | Okres | Udokumentowane funkcje i kierunek rozwoju | Źródło |
 |---|---|---|
 | 2006 | Przeglądanie szkół i klas, tworzenie brakujących klas, pomoc w ustaleniu roku ukończenia szkoły z uwzględnieniem reform. Szkoły i klasy mogły prowadzić własne fora i galerie. Pojawiały się zdjęcia z lat 60. i 70. | [WP, wypowiedź Macieja Popowicza](https://wiadomosci.wp.pl/znajdz-dawnego-kolege-z-lawki-przez-internet-6036191008552065a) |
-| 2007 | Profile, fotografie z opisami, komentarze, role ucznia, nauczyciela i gościa, zaproszenia do znajomych, lista znajomych, blokowanie, fora szkolne i prywatna korespondencja. | [Lesser, relacja użytkowniczki](https://www.lo.tarnobrzeg.pl/lesser/artykuly/wieczna-klasa-czyli-nasza-klasa) |
+| 6 stycznia 2008 | Profile, fotografie z opisami, komentarze, role ucznia, nauczyciela i gościa, zaproszenia do znajomych, lista znajomych, blokowanie, fora szkolne i prywatna korespondencja. | [Lesser, relacja użytkowniczki](https://www.lo.tarnobrzeg.pl/lesser/artykuly/wieczna-klasa-czyli-nasza-klasa) |
 | 2008 | Dyskusja o dostępie do fotografii, publikowaniu zdjęć innych osób oraz widoczności danych kontaktowych. | [Tygodnik Powszechny](https://www.tygodnikpowszechny.pl/co-sie-stalo-z-nasza-klasapl-133026) |
 | 2008 | Widok ostatnich odwiedzin profilu opisywany przez użytkownika. | [Relacja z czerwca 2008](https://tuluttut.wordpress.com/2008/06/27/no-to-mamy-co-trzeba-na-n-k/) |
 | 2009 | Tworzenie, edycja i sortowanie albumów tematycznych, osobne ustawienia prywatności albumów oraz opcjonalne oceny fotografii. | [CHIP, nowe galerie](https://www.chip.pl/2009/04/nowe-galerie-zdjec-na-portalu-nasza-klasa-pl) |
 | Przełom 2009 i 2010 | Rozwój komunikacji po odnalezieniu znajomych. Przedstawiciele NK opisywali Śledzika i zapowiadali NKtalk. | [CHIP, rozmowa z przedstawicielami NK](https://www.chip.pl/2010/01/nasza-klasa-pl-miejsce-spotkan) |
 | Retrospektywa z 2021 | Powiadomienia, komentarze, pinezki pozwalające oznaczać znajomych na zdjęciach, wpisy w Śledziku i komunikator. | [Gazeta.pl, historia Naszej Klasy](https://next.gazeta.pl/next/7,151243,27136685,sledzik-eurogabki-i-ten-wstretny-facebook-wzloty-i-upadek.html) |
 
-Źródła różnią się co do momentu uruchomienia NKtalk. Retrospektywa wskazuje 2009 rok, a artykuł ze stycznia 2010 przytacza zapowiedź premiery. Dokładna data pozostaje nieustalona.
+Źródła różnią się co do momentu uruchomienia NKtalk. Retrospektywa wskazuje 2009 rok, a artykuł ze stycznia 2010 przytacza zapowiedź premiery. Późniejsza [weryfikacja publikacji z epoki](nk-spolecznosc.md) potwierdza publiczną betę 15 stycznia 2010. Data wcześniejszych testów pozostaje odrębną kwestią.
 
 ## 2. Audyt funkcjonalny Dziennika Klasowego
 

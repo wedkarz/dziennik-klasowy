@@ -321,6 +321,9 @@ test('Szkolny pseudonim, sama szkoła i niezależna widoczność w wynikach', as
   const search = async (q, page = 'people') =>
     (await visitor('state', { page, q })).results.users.includes(id)
   assert.ok(await search('sowka kopernik lodz Kowal'))
+  await author('alumni', { school, leave: true })
+  assert.equal(await search('sowka kopernik'), false)
+  await author('alumni', { school })
   assert.equal(await search('anna-discovery@example.org'), false)
   await author('edit', { ...profile, searchable: 'no' })
   await author('edit', profile)
