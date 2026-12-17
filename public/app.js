@@ -270,7 +270,7 @@ function header() {
   $('header').innerHTML = `<div class="wrap bar">
     <a class="brand" href="#home">${icon('book')}Dziennik Klasowy</a>
     <nav>${db.admin ? '<a href="#admin">Moderacja</a>' : ''}<a href="#schools">Szkoły</a><a href="#classes">Klasy</a><a href="#people">Osoby</a>
-    ${db.uid ? `<a href="#friends">Znajomi</a><a href="#messages">Wiadomości (${db.unread.reduce((sum, r) => sum + r.total, 0)})</a><a href="#meet">Spotkania</a><a href="#home">Aktualności (${db.notices.filter((n) => !n.seen).length})</a>` : '<a href="#how">Jak to działa?</a>'}</nav>
+    ${db.uid ? `<a href="#groups">Grupy</a><a href="#friends">Znajomi</a><a href="#messages">Wiadomości (${db.unread.reduce((sum, r) => sum + r.total, 0)})</a><a href="#meet">Spotkania</a><a href="#home">Aktualności (${db.notices.filter((n) => !n.seen).length})</a>` : '<a href="#how">Jak to działa?</a>'}</nav>
     <div class="actions">${db.uid ? `<a href="#user/${db.uid}">${esc(person(db.uid).name)}</a>${button('logout', 'Wyloguj', '', 'plain')}` : button('login', 'Zaloguj się', '', 'plain') + button('register', 'Załóż konto')}</div></div>`
 }
 function search(value = '') {
@@ -337,7 +337,9 @@ function userCard(u) {
   return card(
     'user/' + u.id,
     'people',
-    esc(u.name) + (u.nickname ? ' „'+esc(u.nickname)+'”' : '') + (u.seen > Date.now() - 120000 ? ' · online' : ''),
+    esc(u.name) +
+      (u.nickname ? ' „' + esc(u.nickname) + '”' : '') +
+      (u.seen > Date.now() - 120000 ? ' · online' : ''),
     group
       ? school(group.school).city + ' · ' + group.name + ' · ' + group.end
       : '',
@@ -461,19 +463,20 @@ function album(list, kind, id, allow = true) {
   )
 }
 function discussion(scope, id) {
-  const forum = scope === 'class' || scope === 'school'
+  const forum = ['class', 'school', 'group'].includes(scope)
   const data = db.discussion
   if (!data) return ''
   const topic = data.topic
-  const owner = (
-    scope === 'class' ? db.classes.find((c) => c.id === id) : school(id)
-  )?.owner
+  const canPin =
+    db.admin ||
+    (scope === 'group'
+      ? db.groups.find((g) => g.id === id)?.owner
+      : (scope === 'class' ? db.classes.find((c) => c.id === id) : school(id))
+          ?.owner === db.uid)
   const fields =
     (forum
       ? input('title', 'Temat') +
-        (db.admin || owner === db.uid
-          ? input('pinned', 'Ogłoszenie', 'checkbox', '')
-          : '')
+        (canPin ? input('pinned', 'Ogłoszenie', 'checkbox', '') : '')
       : '') +
     '<label>Treść<textarea name="body" required maxlength="4000"></textarea></label>'
   return (
@@ -485,10 +488,14 @@ function discussion(scope, id) {
         '">← Forum</a>' +
         title(
           esc(topic.title),
-          form('watchTopic', topic.watching ? 'Wycisz wątek' : 'Obserwuj wątek', {
-            target: id,
-            mode: topic.watching ? 'mute' : 'follow',
-          }),
+          form(
+            'watchTopic',
+            topic.watching ? 'Wycisz wątek' : 'Obserwuj wątek',
+            {
+              target: id,
+              mode: topic.watching ? 'mute' : 'follow',
+            },
+          ),
         ) +
         '<p class="text">' +
         esc(topic.body) +
@@ -532,7 +539,6 @@ function discussion(scope, id) {
       .join('')
   )
 }
-
 function photoNavigation(p) {
   const album = db.albums.find((a) => a.id === p.album)
   const back = album?.event
@@ -625,8 +631,12 @@ function photoPage(p) {
             'editPhoto',
             'Zapisz',
             { id },
-            input('title', 'Podpis', 'text', `required value="${esc(p.title)}"`) +
-              year('year', 'Rok wykonania', p.year),
+            input(
+              'title',
+              'Podpis',
+              'text',
+              `required value="${esc(p.title)}"`,
+            ) + year('year', 'Rok wykonania', p.year),
           ),
         )
       : '') +
@@ -747,7 +757,9 @@ function profile(u) {
   const own = u.id === db.uid
   return (
     title(
-      esc(u.name) + (u.nickname ? ' „'+esc(u.nickname)+'”' : '') + (u.seen > Date.now() - 120000 ? ' · online' : ''),
+      esc(u.name) +
+        (u.nickname ? ' „' + esc(u.nickname) + '”' : '') +
+        (u.seen > Date.now() - 120000 ? ' · online' : ''),
       own ? '' : `<a class="btn" href="#dm/${u.id}">Napisz wiadomość</a>`,
     ) +
     (own
@@ -837,6 +849,161 @@ document.addEventListener('change', ({ target }) => {
   for (const section of document.querySelectorAll('.cohort'))
     section.hidden = !!target.value && target.value !== section.dataset.year
 })
+function inSchool(id) {
+  return (
+    db.alumni.some((a) => a.school === id && a.uid === db.uid) ||
+    db.classes.some((c) => c.school === id && joined(c.id))
+  )
+}
+const groupYears = (g) =>
+  g.start ? (g.start === g.end ? g.start : g.start + '–' + g.end) : ''
+function groupCard(g) {
+  const status = g.owner
+    ? 'Zarządzasz grupą'
+    : { member: 'W grupie', pending: 'Wysłano prośbę' }[g.status]
+  return card(
+    'group/' + g.id,
+    'people',
+    esc(g.name),
+    [school(g.school)?.name, groupYears(g), status].filter(Boolean).join(' · '),
+  )
+}
+function groupsPage() {
+  const list = (status) => db.groups.filter((g) => g.status === status)
+  const pending = list('pending')
+  const schools = db.schools.filter((s) => inSchool(s.id))
+  return (
+    title('Moje grupy', '<a href="#schools">Znajdź szkołę →</a>') +
+    grid(
+      list('member').map(groupCard),
+      'Jeszcze nie należysz do żadnej grupy.',
+    ) +
+    (pending.length
+      ? title('Wysłane prośby') + grid(pending.map(groupCard))
+      : '') +
+    title('Grupy w moich szkołach') +
+    grid(list('none').map(groupCard), 'Brak kolejnych grup do odkrycia.') +
+    title('Załóż grupę') +
+    (schools.length
+      ? '<p>Wybierz szkołę, w której chcesz założyć grupę.</p>' +
+        grid(schools.map(schoolCard))
+      : '<p>Najpierw <a class="link" href="#schools">dołącz do szkoły lub klasy</a>.</p>')
+  )
+}
+function schoolGroups(id) {
+  if (!db.uid) return ''
+  const groups = db.groups.filter((g) => g.school === id)
+  const allowed = inSchool(id)
+  if (!allowed && !groups.length) return ''
+  const fields =
+    input('name', 'Nazwa grupy', 'text', 'required maxlength="150"') +
+    '<label>Opis (opcjonalnie)<textarea name="description" maxlength="1000"></textarea></label>' +
+    '<fieldset><legend>Lata działalności (opcjonalnie)</legend>' +
+    input('start', 'Od roku', 'number', 'min="1800" max="2100"') +
+    input('end', 'Do roku', 'number', 'min="1800" max="2100"') +
+    '</fieldset>'
+  return (
+    title('Grupy w szkole', '<a href="#groups">Wszystkie moje grupy →</a>') +
+    grid(
+      groups.map(groupCard),
+      'Załóż pierwszą grupę, np. koło teatralne albo drużynę siatkówki.',
+    ) +
+    (allowed
+      ? panel(
+          'Załóż grupę',
+          form('createGroup', 'Utwórz grupę', { school: id }, fields),
+        )
+      : '')
+  )
+}
+function groupPage(g) {
+  if (!g)
+    return '<p>Grupa jest niedostępna.</p><a href="#groups">← Moje grupy</a>'
+  const { id } = g
+  const heading =
+    '<a href="#groups">← Grupy</a> · ' +
+    `<a href="#school/${g.school}">${esc(school(g.school)?.name || 'Szkoła')}</a>` +
+    title(esc(g.name)) +
+    (g.start ? '<p>' + groupYears(g) + '</p>' : '') +
+    (g.description ? '<p class="text">' + esc(g.description) + '</p>' : '')
+  if (g.status !== 'member')
+    return (
+      heading +
+      '<p>Forum i lista osób są dostępne po przyjęciu do grupy.</p>' +
+      (g.status === 'pending'
+        ? '<p>Prośba czeka na decyzję.</p>' +
+          form('leaveGroup', 'Wycofaj prośbę', { id })
+        : form('joinGroup', 'Poproś o dołączenie', { id }))
+    )
+  const requests =
+    g.owner && g.requests.length
+      ? title('Prośby o dołączenie') +
+        g.requests
+          .map(
+            (u) =>
+              `<article class="group-row"><strong>${esc(u.name)}</strong>` +
+              form('decideGroup', 'Przyjmij', {
+                id,
+                target: u.id,
+                accept: true,
+              }) +
+              form('decideGroup', 'Odrzuć', {
+                id,
+                target: u.id,
+                accept: false,
+              }) +
+              '</article>',
+          )
+          .join('')
+      : ''
+  const members = g.members
+    .map((u) => {
+      const data = { id, target: u.id }
+      const controls =
+        g.owner && u.id !== db.uid
+          ? (u.hidden
+              ? ''
+              : form(
+                  'transferGroup',
+                  'Przekaż grupę',
+                  data,
+                  '',
+                  'Przekazać zarządzanie grupą osobie ' + u.name + '?',
+                )) +
+            form(
+              'excludeGroup',
+              'Usuń z grupy',
+              data,
+              '',
+              'Usunąć z grupy osobę ' + u.name + '?',
+            )
+          : ''
+      const name = u.hidden
+        ? esc(u.name)
+        : `<a href="#user/${u.id}">${esc(u.name)}</a>`
+      return `<li class="group-row"><strong>${name}</strong>${controls}</li>`
+    })
+    .join('')
+  const leave =
+    g.owner && !g.canDelete
+      ? '<p>Aby opuścić grupę, przekaż ją innej osobie. Ustawienia prywatności mogą ograniczać widoczność listy.</p>'
+      : form(
+          'leaveGroup',
+          g.owner ? 'Usuń grupę' : 'Opuść grupę',
+          { id },
+          '',
+          g.owner ? 'Usunąć grupę wraz z dyskusjami?' : 'Opuścić grupę?',
+        )
+  return (
+    heading +
+    requests +
+    panel(
+      'Osoby w grupie',
+      '<ul class="group-list">' + members + '</ul>' + leave,
+    ) +
+    discussion('group', id)
+  )
+}
 function details(s) {
   return (
     title(esc(s.name)) +
@@ -854,6 +1021,7 @@ function details(s) {
         ' · <a class="link" href="https://rspo.gov.pl/">Rejestr szkół</a></p>'
       : '') +
     schoolClasses(s.id) +
+    schoolGroups(s.id) +
     timeline('school', s.id) +
     schoolTools(s) +
     album(
@@ -1162,6 +1330,9 @@ async function render() {
     else if (!db.uid) body = gate()
     else if (page === 'topic') body = discussion('topic', id)
     else if (page === 'admin' && db.admin) body = await moderation()
+    else if (page === 'groups') body = groupsPage()
+    else if (page === 'group')
+      body = groupPage(db.groups.find((g) => g.id === id))
     else if (page === 'friends') body = friendsPage()
     else if (page === 'invite')
       body =
@@ -1474,7 +1645,8 @@ function editor(action, id) {
           'Pokazuj mnie w wyszukiwarce osób',
           { yes: 'Tak', no: 'Nie' },
           db.searchable ? 'yes' : 'no',
-        ) + '<small>Wyłączenie wyszukiwania pozostawia wpisy na listach szkoły i klasy zgodnie z widocznością profilu.</small>',
+        ) +
+        '<small>Wyłączenie wyszukiwania pozostawia wpisy na listach szkoły i klasy zgodnie z widocznością profilu.</small>',
     ],
     erase: [
       'Usunąć konto?',
@@ -1671,6 +1843,13 @@ document.onsubmit = async (e) => {
   const submit = form.querySelector('button')
   submit.disabled = true
   try {
+    if (
+      action === 'createGroup' &&
+      (!!data.start !== !!data.end || Number(data.start) > Number(data.end))
+    )
+      throw Error(
+        'Podaj oba lata w kolejności chronologicznej lub zostaw oba pola puste.',
+      )
     if (action === 'tag' && data.x === '')
       throw Error('Kliknij na zdjęciu, żeby wskazać osobę.')
     if (data.file) {

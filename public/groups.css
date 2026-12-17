@@ -1,0 +1,46 @@
+[data-form='createGroup'] {
+  display: grid;
+  max-width: 32rem;
+  gap: 1rem;
+}
+[data-form='createGroup'] textarea {
+  width: 100%;
+}
+[data-form='createGroup'] fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.group-list {
+  padding: 0;
+  list-style: none;
+}
+.group-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.group-row strong {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.group-row .inline {
+  margin: 0;
+}
+.group-row button {
+  padding: 0.65rem 0.85rem;
+  font-size: 0.9rem;
+}
+[data-form='excludeGroup'] button,
+[data-form='leaveGroup'] button,
+[data-form='decideGroup']:last-child button {
+  color: var(--red);
+  background: var(--cream);
+  border: 1px solid currentColor;
+}

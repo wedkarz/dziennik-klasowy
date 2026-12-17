@@ -52,5 +52,20 @@ test('Migracja, ponowny import po RSPO, wycofanie wadliwej partii i przywróceni
   assert.equal(rows.length, 1)
   assert.equal(rows[0].aliases, 'Stara szkoła')
   assert.equal(rows[0].name, 'Nowa szkoła')
+  assert.equal(restored.prepare('PRAGMA user_version').get().user_version, 8)
+  const legacy = restored
+    .prepare('SELECT nickname,searchable FROM users WHERE id=1')
+    .get()
+  assert.equal(legacy.nickname, '')
+  assert.equal(legacy.searchable, 1)
+  assert.deepEqual(restored.prepare('PRAGMA foreign_key_check').all(), [])
+  for (const table of [
+    'groups',
+    'group_members',
+    'group_requests',
+    'topic_watches',
+  ]) {
+    assert.equal(restored.prepare('SELECT count(*) n FROM ' + table).get().n, 0)
+  }
   restored.close()
 })

@@ -1,3 +1,4 @@
+import { groupAction } from './lib/groups.js'
 import { federation, normalizeEmail } from './lib/oauth.js'
 import { moderate } from './lib/moderation.js'
 import { events } from './lib/events.js'
@@ -244,6 +245,17 @@ async function api(action, b, token, res) {
     ].includes(action)
   )
     return transaction(() => community(ctx))
+  if (
+    [
+      'createGroup',
+      'joinGroup',
+      'decideGroup',
+      'leaveGroup',
+      'transferGroup',
+      'excludeGroup',
+    ].includes(action)
+  )
+    return transaction(() => groupAction(ctx))
   if (['post', 'deletePost', 'watchTopic'].includes(action))
     return transaction(() => post(ctx))
   if (['queue', 'report', 'review', 'restoreUser'].includes(action))
@@ -274,6 +286,7 @@ const files = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript'],
   '/roczniki.css': ['roczniki.css', 'text/css'],
+  '/groups.css': ['groups.css', 'text/css'],
   '/album.css': ['album.css', 'text/css'],
   '/style.css': ['style.css', 'text/css'],
   '/class.jpg': ['class.jpg', 'image/jpeg'],
