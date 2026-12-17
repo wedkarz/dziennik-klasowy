@@ -1,3 +1,9 @@
+import {
+  federation,
+  normalizeEmail,
+  pinCode,
+  createPinDelivery,
+} from '../lib/oauth.js'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -28,6 +34,74 @@ function account(login, password) {
       .prepare('INSERT INTO accounts(login,salt,hash) VALUES(?,?,?)')
       .run(login, salt, scryptSync(password, salt, 64)).lastInsertRowid,
   )
+}
+if (
+  !db
+    .prepare('PRAGMA table_info(accounts)')
+    .all()
+    .some((col) => col.name === 'email')
+)
+  db.exec('ALTER TABLE accounts ADD COLUMN email TEXT')
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS preview_email ON accounts(email)')
+const grants = new Map(),
+  codes = new Map()
+const deliver = createPinDelivery()
+const origin =
+  process.env.PREVIEW_ORIGIN ||
+  'http://127.0.0.1:' + (process.env.PREVIEW_PORT || 3190)
+export const social = federation({
+  db,
+  origin,
+  table: 'accounts',
+  home: '/school.html?d=21&social=1',
+  create: (email) =>
+    db
+      .prepare('INSERT INTO accounts(login,email) VALUES(?,?)')
+      .run('absolwent-' + random().slice(0, 10), email).lastInsertRowid,
+  enter: (id) => {
+    const key = random()
+    grants.set(key, {
+      login: db.prepare('SELECT login FROM accounts WHERE id=?').get(id).login,
+      expiry: Date.now() + 60000,
+    })
+    return (
+      'dkPreviewGrant=' +
+      key +
+      '; Path=/book; HttpOnly; SameSite=Lax; Max-Age=60' +
+      (origin.startsWith('https:') ? '; Secure' : '')
+    )
+  },
+})
+function authentication(login) {
+  const token = random()
+  sessions.set(token, { login, expiry: Date.now() + 86400000 })
+  return { ...state(login), token }
+}
+async function confirmAddress(email, code) {
+  if (
+    !social.enabled.length &&
+    !process.env.SMTP_URL &&
+    process.env.NODE_ENV !== 'production'
+  )
+    return true
+  const now = Date.now()
+  const row = codes.get(email)
+  if (!code) {
+    requireThat(
+      !row || row.expires < now + 540000,
+      'Kod został już wysłany. Odczekaj minutę.',
+    )
+    const pin = pinCode()
+    codes.set(email, { pin, expires: now + 600000, attempts: 0 })
+    await deliver(email, pin)
+    return false
+  }
+  requireThat(
+    row && row.expires > now && ++row.attempts <= 5 && row.pin === code,
+    'Nieprawidłowy lub wygasły kod.',
+  )
+  codes.delete(email)
+  return true
 }
 function seed() {
   const { people, classes, records } = initialBook()
@@ -91,7 +165,14 @@ function state(user) {
   data.claims = data.claims.filter(
     (q) => q.login === user || data.classes[q.group].admin === user,
   )
-  return { ...data, user }
+  const auth =
+    user &&
+    db
+      .prepare(
+        'SELECT email, hash IS NOT NULL AS hasPassword FROM accounts WHERE login=?',
+      )
+      .get(user)
+  return { ...data, user, auth, providers: social.enabled }
 }
 const validDate = (v) =>
   typeof v === 'string' &&
@@ -359,6 +440,19 @@ export async function bookRequest(req, res, notify) {
     const token = req.headers.authorization?.slice(7)
     const session = sessions.get(token)
     const user = session && session.expiry > Date.now() ? session.login : null
+    if (req.method === 'GET' && req.headers['x-dk-grant'] === '1') {
+      const key = req.headers.cookie?.match(
+        /(?:^|; *)dkPreviewGrant=([a-f0-9]+)/,
+      )?.[1]
+      const grant = grants.get(key)
+      grants.delete(key)
+      res.setHeader(
+        'Set-Cookie',
+        'dkPreviewGrant=; Path=/book; Max-Age=0; HttpOnly; SameSite=Lax',
+      )
+      if (grant && grant.expiry > Date.now())
+        return finish(authentication(grant.login))
+    }
     if (req.method === 'GET') return finish(state(user))
     requireThat(
       req.method === 'POST' &&
@@ -378,28 +472,79 @@ export async function bookRequest(req, res, notify) {
       sessions.delete(token)
       return finish(state(null))
     }
-    if (x.op === 'login' || x.op === 'register') {
-      const login = str(x.login, 32).toLowerCase()
+    if (x.op === 'addEmail' || x.op === 'register') {
+      const email = normalizeEmail(x.email)
+      requireThat(email, 'Wpisz poprawny adres e-mail.')
       requireThat(
-        /^[a-z0-9_-]{3,32}$/.test(login) &&
+        !db.prepare('SELECT id FROM accounts WHERE email=?').get(email),
+        'Ten adres ma już konto.',
+      )
+      if (x.op === 'addEmail') requireThat(user && !state(user).auth.email)
+      const login = x.op === 'register' ? str(x.login, 32).toLowerCase() : user
+      if (x.op === 'register') {
+        requireThat(
+          /^[a-z0-9_-]{3,32}$/.test(login) &&
+            typeof x.password === 'string' &&
+            x.password.length >= 10 &&
+            x.password.length <= 128,
+          'Pseudonim od 3 do 32 znaków, hasło od 10 do 128 znaków.',
+        )
+        requireThat(
+          !db.prepare('SELECT id FROM accounts WHERE login=?').get(login),
+          'Pseudonim zajęty.',
+        )
+      }
+      if (!(await confirmAddress(email, x.code)))
+        return finish({ verification: true })
+      if (x.op === 'register') {
+        const salt = random()
+        db.prepare(
+          'INSERT INTO accounts(login,email,salt,hash) VALUES(?,?,?,?)',
+        ).run(login, email, salt, scryptSync(x.password, salt, 64))
+        return finish(authentication(login))
+      }
+      requireThat(
+        db
+          .prepare(
+            'UPDATE accounts SET email=? WHERE login=? AND email IS NULL',
+          )
+          .run(email, user).changes,
+      )
+      return finish(state(user))
+    }
+    if (x.op === 'setPassword') {
+      requireThat(
+        user &&
           typeof x.password === 'string' &&
           x.password.length >= 10 &&
           x.password.length <= 128,
-        'Login od 3 do 32 znaków, hasło od 10 do 128 znaków.',
+        'Hasło od 10 do 128 znaków.',
       )
-      const row = db.prepare('SELECT * FROM accounts WHERE login=?').get(login)
-      if (x.op === 'register') {
-        requireThat(!row, 'Login zajęty.')
-        account(login, x.password)
-      } else
-        requireThat(
-          row &&
-            timingSafeEqual(row.hash, scryptSync(x.password, row.salt, 64)),
-          'Nieprawidłowy login lub hasło.',
+      const salt = random()
+      requireThat(
+        db
+          .prepare(
+            'UPDATE accounts SET salt=?,hash=? WHERE login=? AND hash IS NULL',
+          )
+          .run(salt, scryptSync(x.password, salt, 64), user).changes,
+      )
+      return finish(state(user))
+    }
+    if (x.op === 'login') {
+      const id = str(x.email || x.login, 254).toLowerCase()
+      const row = db
+        .prepare(
+          'SELECT * FROM accounts WHERE email=? OR (email IS NULL AND login=?)',
         )
-      const key = random()
-      sessions.set(key, { login, expiry: Date.now() + 86400000 })
-      return finish({ ...state(login), token: key })
+        .get(id, id)
+      requireThat(
+        row?.hash &&
+          typeof x.password === 'string' &&
+          x.password.length <= 128 &&
+          timingSafeEqual(row.hash, scryptSync(x.password, row.salt, 64)),
+        'Nieprawidłowy e-mail lub hasło.',
+      )
+      return finish(authentication(row.login))
     }
     requireThat(user, 'Zaloguj się, aby zapisać zmiany.')
     const image = x.op === 'photo' ? await decode(x.src) : null

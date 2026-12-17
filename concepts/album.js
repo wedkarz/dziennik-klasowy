@@ -29,15 +29,19 @@ let revision = 0,
   afterLogin = null
 async function syncBook(payload) {
   const n = ++revision
+  const grant = new URLSearchParams(location.search).has('social')
+  if (grant) history.replaceState(null, '', '?d=21' + location.hash)
   const response = await fetch('/book', {
     method: payload ? 'POST' : 'GET',
     headers: {
+      'X-DK-Grant': grant ? '1' : '0',
       Authorization: 'Bearer ' + (sessionStorage.getItem(tokenName) || ''),
       'Content-Type': 'application/json',
     },
     body: payload ? JSON.stringify(payload) : undefined,
   })
   const next = await response.json()
+  if (next.verification) return 'verification'
   if (next.error) throw new Error(next.error)
   if (n !== revision && !payload) return
   if (next.token) sessionStorage.setItem(tokenName, next.token)
@@ -101,8 +105,42 @@ const hidden = (key, val) =>
 const textArea = (key, title, value = '', max = 1200) =>
   `<label>${title}<textarea name="${key}" required maxlength="${max}">${escapeText(value)}</textarea></label>`
 function auth(register = false) {
+  const providers = (book?.providers || [])
+    .map(
+      (k) =>
+        '<a class="provider" href="/auth/' +
+        k +
+        '">Kontynuuj z ' +
+        (k === 'google' ? 'Google' : 'Facebookiem') +
+        '</a>',
+    )
+    .join('')
+  const email = register
+    ? field('email', 'E-mail', '', 'email')
+    : field('email', 'E-mail lub dawny login', '')
+  const password = field(
+    'password',
+    'Hasło (minimum 10 znaków)',
+    '',
+    'password',
+  )
   show(
-    `<h2>${register ? 'Załóż konto' : 'Zaloguj się'}</h2><p>Konto dziennika jest oddzielne od postaci testowej czatu.</p>${bookForm(register ? 'register' : 'login', field('login', 'Login', '') + field('password', 'Hasło (minimum 10 znaków)', '', 'password'), register ? 'Załóż konto' : 'Zaloguj się')}${b(register ? 'login' : 'signup', register ? 'Mam już konto' : 'Utwórz konto', 'link')}`,
+    '<h2>' +
+      (register ? 'Załóż konto' : 'Zaloguj się') +
+      '</h2>' +
+      providers +
+      bookForm(
+        register ? 'register' : 'login',
+        email +
+          (register ? field('login', 'Publiczny pseudonim', '') : '') +
+          password,
+        register ? 'Załóż konto' : 'Zaloguj się',
+      ) +
+      b(
+        register ? 'login' : 'signup',
+        register ? 'Mam już konto' : 'Utwórz konto',
+        'link',
+      ),
   )
 }
 function accountView() {
@@ -121,6 +159,8 @@ function accountView() {
        `<article><strong>${people[q.student].name} · ${className(q.group)}</strong><p>${q.login} · ${escapeText(q.note)}</p>${bookForm('decision', hidden('key', q.key) + '<select name="decision" aria-label="Decyzja" required><option value="">Wybierz decyzję</option><option value="yes">Zatwierdź</option><option value="no">Odrzuć</option></select>', 'Zapisz decyzję')}</article>`,
    )
    .join('')}
+ ${book.auth.email ? '<p>E-mail · ' + escapeText(book.auth.email) + '</p>' : bookForm('addEmail', field('email', 'E-mail', '', 'email'), 'Dodaj adres e-mail')}
+ ${book.auth.hasPassword ? '' : bookForm('setPassword', field('password', 'Hasło (minimum 10 znaków)', '', 'password'), 'Ustaw hasło')}
  ${bookForm('logout', '', 'Wyloguj się')}`)
 }
 function personRights(i) {
@@ -460,6 +500,14 @@ async function submitBook(form, fd) {
     if (op === 'decision') payload.accept = values.decision === 'yes'
     if (op === 'description') payload.version = +values.version
     const result = await syncBook(payload)
+    if (result === 'verification') {
+      if (!form.elements.code)
+        form
+          .querySelector('output')
+          .insertAdjacentHTML('beforebegin', field('code', 'Kod z e-maila', ''))
+      form.elements.code.focus()
+      return
+    }
     dialog.close()
     albumEdit = false
     if (op === 'school' || op === 'cohort') {

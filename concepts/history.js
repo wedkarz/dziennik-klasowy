@@ -319,7 +319,7 @@ function journalForm(kind, heading, fields) {
   )
 }
 const field = (key, label, value, type = 'text') =>
-  `<label>${label}<input type="${type}" required name="${key}" value="${value}" maxlength="70"></label>`
+  `<label>${label}<input type="${type}" required name="${key}" value="${value}" maxlength="${key === 'email' ? 254 : type === 'password' ? 128 : 70}"></label>`
 function enrollmentForm(id) {
   const p = id >= 0 ? here(id) : null
   const same = p?.group === c

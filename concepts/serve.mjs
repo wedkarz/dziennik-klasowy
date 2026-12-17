@@ -1,4 +1,4 @@
-import { bookRequest } from './book.mjs'
+import { bookRequest, social } from './book.mjs'
 import { Server } from 'socket.io'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -12,6 +12,7 @@ const types = {
   '.jpg': 'image/jpeg',
 }
 const server = createServer(async (req, res) => {
+  if (req.url.startsWith('/auth/')) return social.handle(req, res)
   if (req.url === '/book' || req.url.startsWith('/book/'))
     return bookRequest(req, res, () => io.emit('book-change'))
   const path = req.url.split('?')[0]

@@ -2,6 +2,8 @@
 
 Polski serwis absolwentów z historią edukacji, katalogiem szkół, fotografiami, forami, czatem i organizatorem zjazdów. [Badanie Naszej Klasy](docs/nasza-klasa.md) opisuje stan początkowy. [Plan i kryteria odbioru](docs/plan.md) dotyczą bieżącego wydania.
 
+[Logowanie przez Google, Facebook i hasło](docs/logowanie.md) opisuje łączenie kont, konfigurację dostawców i testy.
+
 ## Start lokalny
 
 W katalogu repozytorium z Node.js 24 i npm wykonaj

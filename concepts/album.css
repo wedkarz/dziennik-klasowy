@@ -241,3 +241,16 @@ button.exlibris span {
     max-width: 78%;
   }
 }
+.provider {
+  display: block;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  padding: 10px 14px;
+  text-decoration: none;
+  text-align: center;
+  margin: 10px 0;
+  font-weight: 600;
+}
+.provider:hover {
+  background: #e8dfcb;
+}
